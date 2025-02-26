@@ -1,0 +1,43 @@
+#!/bin/bash
+
+. scripts/environment
+. ./version
+
+: "${PROJECT_NAME:=${DEFAULT_APPNAME}}"
+
+PRODUCT_NAME="csp"
+SCRIPT_DIR=$(dirname "$(realpath "$0")")
+PROJECT_DIR=$(realpath "$SCRIPT_DIR/..")
+if [ $# -eq 2 ]; then
+  CSP_ARTIFACTORY_USERNAME=$1
+  CSP_ARTIFACTORY_PASSWORD=$2
+else
+  echo "No credentials were passed."
+  exit 1
+fi
+
+export LOCAL=true
+export WS_LOCAL_CONFIG=true
+export PROJECT_DIR
+export PRODUCT_NAME
+export PROJECT_NAME
+export WORKSPACE_ID=jvt2mpmf
+export PROPEL_API_KEY=oa14XShCgePVWDodGoB4qWnu
+export GITHUB_BRANCH=$(git branch | sed -n -e 's/^\* \(.*\)/\1/p')
+export GO111MODULE=on
+
+if ! [ -f propel-oss ]; then
+  wget --no-check-certificate https://$CSP_ARTIFACTORY_USERNAME:$CSP_ARTIFACTORY_PASSWORD@artifactory.apps.gevernova.net/artifactory/propel-generic/propel-oss/latest/linux/propel-oss
+fi
+
+if ! [ -f whitesource-fs-agent.jar ]; then
+  wget --no-check-certificate https://$CSP_ARTIFACTORY_USERNAME:$CSP_ARTIFACTORY_PASSWORD@artifactory.apps.gevernova.net/artifactory/propel-generic/propel-oss/whitesource-agent/whitesource-fs-agent.jar
+fi
+
+#cp -rf $PROJECT_DIR/whitesource-fs-agent.config .
+chmod u+x propel-oss
+./propel-oss
+rm -rf propel-oss* wss-unified-agent-21.2.2.jar
+
+exit 0
+

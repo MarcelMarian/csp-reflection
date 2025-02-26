@@ -1,0 +1,43 @@
+#!/bin/sh
+
+# Containerise application
+
+set -eu
+
+. scripts/environment
+. ./version
+
+: "${OS:=${DEFAULT_OS}}"
+: "${ARCH:=${DEFAULT_ARCH}}"
+: "${APPNAME:=${DEFAULT_APPNAME}}"
+: "${VERSION:=${DEFAULT_VERSION}}"
+: "${REGISTRY:=${DEFAULT_REGISTRY}}"
+: "${IMAGE_ARCH:=${ARCH}}"
+: "${APPSOURCE:=${DEFAULT_APPSOURCE}}"
+
+if [ "$ARCH" != "$DEFAULT_ARCH" ]; then
+  APPSOURCE=bin/${OS}_${ARCH}
+fi
+
+if [ "$ARCH" = "arm64" ]; then
+  IMAGE_ARCH=arm64v8
+fi
+
+if [ "$ARCH" = "arm" ]; then
+  IMAGE_ARCH=arm32v7
+fi
+: "${BASEIMAGE:=${IMAGE_ARCH}/${DEFAULT_BASE_IMAGE}}"
+
+echo "Containerising ${APPSOURCE}/${APPNAME} for ${ARCH}"
+if [ -f ${APPSOURCE}/${APPNAME} ]; then
+  TAG=${VERSION}__${OS}_${ARCH}
+  sed -e "s|{ARG_SRC}|${APPSOURCE}|g" \
+      -e "s|{ARG_BIN}|${APPNAME}|g" \
+      -e "s|{ARG_FROM}|${BASEIMAGE}|g" \
+    Dockerfile.in > dockerfile-${APPNAME}-${OS}_${ARCH}
+  docker build -t ${REGISTRY}/${APPNAME}:${TAG} -f dockerfile-${APPNAME}-${OS}_${ARCH} .
+  rm -f dockerfile-${APPNAME}-${OS}_${ARCH}
+else
+  echo "Could not find ${APPSOURCE}/${APPNAME}"
+  exit 1
+fi
