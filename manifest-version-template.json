@@ -1,0 +1,22 @@
+{
+  "sw-id": "{ARG_NAME}",
+  "version": "{ARG_VERSION}",
+  "release_date": "{RELEASE_TIME}",
+  "description": "csp golang application template",
+  "changelog": [
+    "Update release"
+  ],
+  "config": {
+    "main_cfg": "config-apptemplate.zip",
+    "cfg_files": [
+      {
+        "name": "config-apptemplate.json",
+        "compat_versions": ["1.0.0"]
+      },
+      {
+        "name": "config-permission.json",
+        "compat_versions": ["1.1.0"]
+      }
+    ]
+  }
+}
