@@ -1,0 +1,17 @@
+bin/apptemplate
+bin/linux_arm/apptemplate
+bin/linux_arm64/apptemplate
+/.container-*
+/.dockerfile-*
+/.dockerfile*
+/.build-image
+*.tar
+*.tar.gz
+*.signed.tar.gz
+*.pb.go
+
+whitesource-fs-agent.config
+whitesource-fs-agent.jar
+whitesource/
+cacerts
+propel-oss
