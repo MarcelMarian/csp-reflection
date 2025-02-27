@@ -7,7 +7,12 @@ import (
 	"time"
 
 	"github.com/looplab/fsm"
+
+	LOG "github.build.ge.com/Grid-Automation-CSP/csp-golang-app-template/cmd/apptemplate/customLogger"
 )
+
+// Get the custom logger to record logs (singleton instance): JSON Logger by default
+var customLog = LOG.GetCustomSlogger(os.Stdout)
 
 var maxTimeForCheckConnections = 5 // In seconds
 var settingsActivationRetries int32
@@ -32,12 +37,14 @@ func startApp() {
 			if fsmPtr.Current() == "AppTermination" {
 				newEvent = "final"
 			} else {
+				customLog.PrintLogf(LOG.ErrLevel, "fsm error: %v", err)
 			}
 		}
 		if newEvent == "" {
 			break // Exit from the for loop
 		}
 	}
+	customLog.PrintLogMsg(LOG.InfoLevel, "startApp routine finish")
 }
 
 func eventChange(event string) {
@@ -61,7 +68,7 @@ func exitFsmSignal() {
 }
 
 func GetCurrentState() {
-
+	customLog.PrintLogf(LOG.InfoLevel, "Current state is %s", fsmPtr.Current())
 }
 
 //////////////////////////////////////////////////////////////////////
@@ -69,11 +76,11 @@ func GetCurrentState() {
 //////////////////////////////////////////////////////////////////////
 
 func leave_state(_ context.Context, e *fsm.Event) {
-
+	customLog.PrintLogf(LOG.InfoLevel, "FSM from state %s", e.FSM.Current())
 }
 
 func enter_state(_ context.Context, e *fsm.Event) {
-
+	customLog.PrintLogf(LOG.InfoLevel, "FSM to state %s", e.FSM.Current())
 }
 
 func initApp(_ context.Context, e *fsm.Event) {
@@ -123,6 +130,7 @@ func execCore(_ context.Context, e *fsm.Event) {
 		select {
 		case msg := <-msgSettingChange:
 			if msg == "settingsChange" {
+				customLog.PrintLogf(LOG.InfoLevel, "Message received is %s", msg)
 				event_type = "settingsChange"
 			}
 
@@ -141,7 +149,7 @@ func execCore(_ context.Context, e *fsm.Event) {
 func coreRecovery(_ context.Context, e *fsm.Event) {
 
 	// Report error
-
+	customLog.PrintLogMsg(LOG.WarnLevel, "Core execution fails")
 	// Sleep
 	time.Sleep(5 * time.Second)
 
@@ -171,19 +179,19 @@ func final(_ context.Context, e *fsm.Event) {
 func main() {
 
 	// Initialize FSM
-
+	customLog.PrintLogMsg(LOG.InfoLevel, "Init FSM")
 	initFsm()
-
+	customLog.PrintLogMsg(LOG.InfoLevel, "Start FSM")
 	go startApp()
 
 	// Check if FSM ends...
 	for {
 		time.Sleep(5000 * time.Millisecond)
 		if fsmPtr.Current() == "Final" {
-
+			customLog.PrintLogMsg(LOG.DebugLevel, "FSM Final state")
 			break
 		}
 	}
-
+	customLog.PrintLogMsg(LOG.InfoLevel, "CSP adaptor ends")
 	os.Exit(1)
 }
