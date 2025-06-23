@@ -10,11 +10,6 @@
       {
         "service": "apptemplate",
         "variables": {
-          "LAUNCH_PRIVILEGED":"true",
-          "LAUNCH_ENVIRONMENT":"--env INSTANCE={{.Node.Hostname}}",
-          "LAUNCH_VOLUMES":"--volume /mnt/data/fwupdate:/fwupdate --volume /etc/fw-versions/:/etc/fw-versions/ --volume /var/run/docker.sock:/var/run/docker.sock",
-          "LAUNCH_NETWORKS":"--network predix-edge-broker_net",
-          "LAUNCH_OTHERS":"--publish 10000:10000"
         }
       }
     ]
