@@ -1,4 +1,4 @@
-module github.build.ge.com/Grid-Automation-CSP/csp-golang-app-template
+module github.apps.gevernova.net/GS-ST-INNER-SOURCE/csp-golang-app-template
 
 go 1.21
 

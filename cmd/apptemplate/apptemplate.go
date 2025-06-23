@@ -8,7 +8,7 @@ import (
 
 	"github.com/looplab/fsm"
 
-	LOG "github.build.ge.com/Grid-Automation-CSP/csp-golang-app-template/cmd/apptemplate/customLogger"
+	LOG "github.apps.gevernova.net/GS-ST-INNER-SOURCE/csp-golang-app-template/cmd/apptemplate/customLogger"
 )
 
 // Get the custom logger to record logs (singleton instance): JSON Logger by default
@@ -178,6 +178,8 @@ func final(_ context.Context, e *fsm.Event) {
 // ////////////////////////////////////////////////////////////////////
 func main() {
 
+	customLog.PrintLogMsg(LOG.InfoLevel, "CSP application template starts")
+
 	// Initialize FSM
 	customLog.PrintLogMsg(LOG.InfoLevel, "Init FSM")
 	initFsm()
@@ -192,6 +194,6 @@ func main() {
 			break
 		}
 	}
-	customLog.PrintLogMsg(LOG.InfoLevel, "CSP adaptor ends")
+	customLog.PrintLogMsg(LOG.InfoLevel, "CSP application template ends")
 	os.Exit(1)
 }
