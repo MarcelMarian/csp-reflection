@@ -13,7 +13,7 @@ The architecture to build for is selected via the value of the `ARCH` environmen
 
 # Links
 
-The Go Application Template is intended to be developed in line with Go best practice and conform to 
+The Go Application Template is intended to be developed in line with Go best practice and conform to
 the Go project layout requirements [here](https://github.com/golang-standards/project-layout).
 
 # Install and Setup
@@ -39,7 +39,7 @@ The variables (and their default values are shown below).
 | `ARCH` | The value of GOARCH to use | `amd64` |
 | `APPNAME` | The name of the application binary | `apptemplate` |
 | `VERSION` | The semantic version of the application | `1.0.0` |
-| `REGISTRY` | The Docker Trusted Registry to push and pull to/from | `registry.gear.ge.com/csp` |
+| `REGISTRY` | The Docker Trusted Registry to push and pull to/from | `artifactory.apps.gevernova.net/ysfpw-docker` |
 | `BUILD_IMAGE` | The name of the build container | `csp-golang:1.21-bookworm` |
 | `PROTODIR` | The location of protocol buffer files | `proto` |
 | `BASE_IMAGE` | The base of the application container | `alpine:3.10` |
@@ -171,11 +171,11 @@ For more details about Go modules see [here](https://golang.org/ref/mod).
 
 
 # Working Together
-Get Help: 
+Get Help:
 
-File Issues: 
+File Issues:
 
-Image Update: 
+Image Update:
 
 # Contribute
 Please refer to the [CONTRIBUTING.md] file

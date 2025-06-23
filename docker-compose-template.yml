@@ -2,7 +2,7 @@ version: '3.1'
 
 services:
   apptemplate:
-    image: registry.gear.ge.com/csp/{ARG_NAME}:{ARG_VERSION}__{ARG_OS}_{ARG_ARCH}
+    image: artifactory.apps.gevernova.net/ysfpw-docker/{ARG_NAME}:{ARG_VERSION}__{ARG_OS}_{ARG_ARCH}
     networks:
       - predix-edge-broker_net
 
