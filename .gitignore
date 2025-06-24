@@ -1,6 +1,4 @@
-bin/apptemplate
-bin/linux_arm/apptemplate
-bin/linux_arm64/apptemplate
+bin/*
 /.container-*
 /.dockerfile-*
 /.dockerfile*
