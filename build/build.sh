@@ -21,13 +21,13 @@ git config --global --add safe.directory /src
 DEFAULT_VERSION=$(git describe --match 'v[0-9]*' --dirty='.m' --always)
 DEFAULT_REVISION=$(git rev-parse HEAD)$(if ! git diff --no-ext-diff --quiet --exit-code; then echo .m; fi)
 DEFAULT_ARCH=amd64
-DEFAULT_COMMON_PROTO=common
+DEFAULT_CSPGOAPP_PROTO=cspgoapplication
 
 : "${OS:=linux}"
 : "${ARCH:=${DEFAULT_ARCH}}"
 : "${VERSION:=${DEFAULT_VERSION}}"
 : "${REVISION:=${DEFAULT_REVISION}}"
-: "${COMMON_PROTO:=${DEFAULT_COMMON_PROTO}}"
+: "${CSPGOAPP_PROTO:=${DEFAULT_CSPGOAPP_PROTO}}"
 
 export CGO_ENABLED=0
 export GOARCH="${ARCH}"
@@ -39,19 +39,12 @@ export GOFLAGS="-mod=mod"
 PATH=$PATH:/goprotogen/bin
 
 # Add go_package option for proto compile
-# if [[ $(grep -L "$*go_package*" ${PROTODIR}/${COMMON_PROTO}.proto) ]]; then
-#     sed -i '/^syntax*/a option go_package = "cmd/'${APPNAME}';main";' ${PROTODIR}/${COMMON_PROTO}.proto
-# fi
-
-# if [[ $(grep -L "$*go_package*" ${PROTODIR}/${APPNAME}.proto) ]]; then
-#     sed -i '/^syntax*/a option go_package = "cmd/'${APPNAME}';main";' ${PROTODIR}/${APPNAME}.proto
-# fi
+if [[ $(grep -L "$*go_package*" ${PROTODIR}/${CSPGOAPP_PROTO}.proto) ]]; then
+    sed -i '/^syntax*/a option go_package = "cmd/'${APPNAME}';main";' ${PROTODIR}/${CSPGOAPP_PROTO}.proto
+fi
 
 # Generate the Go code from protocol buffer definitions
-# protoc --go_out=. ${PROTODIR}/${COMMON_PROTO}.proto
-
-# protoc --go_out=. ${PROTODIR}/${APPNAME}.proto
-# protoc --go-grpc_out=. ${PROTODIR}/${APPNAME}.proto
+protoc --go_out=. ${PROTODIR}/${CSPGOAPP_PROTO}.proto
 
 # Install the application
 go install \
