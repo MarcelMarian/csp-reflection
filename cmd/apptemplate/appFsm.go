@@ -2,7 +2,6 @@ package main
 
 import (
 	"context"
-	"os"
 	"sync"
 	"time"
 
@@ -10,9 +9,6 @@ import (
 
 	LOG "github.apps.gevernova.net/GS-ST-INNER-SOURCE/csp-golang-app-template/cmd/apptemplate/customLogger"
 )
-
-// Get the custom logger to record logs (singleton instance): JSON Logger by default
-var customLog = LOG.GetCustomSlogger(os.Stdout)
 
 var maxTimeForCheckConnections = 5 // In seconds
 var settingsActivationRetries int32
@@ -23,7 +19,7 @@ var exitFSM bool = false
 var mutexexitFSM sync.Mutex
 
 //////////////////////////////////////////////////////////////////////
-// 	Implementation of FSM auxiliary functions for Csp Adapter
+// 	Implementation of FSM auxiliary functions for CSP application
 //////////////////////////////////////////////////////////////////////
 
 func startApp() {
@@ -72,7 +68,7 @@ func GetCurrentState() {
 }
 
 //////////////////////////////////////////////////////////////////////
-// 	Implementation of FSM callbacks for Csp Adapter
+// 	Implementation of FSM callbacks for CSP application
 //////////////////////////////////////////////////////////////////////
 
 func leave_state(_ context.Context, e *fsm.Event) {
@@ -169,31 +165,4 @@ func appTermination(_ context.Context, e *fsm.Event) {
 func final(_ context.Context, e *fsm.Event) {
 
 	newEvent = ""
-}
-
-// ////////////////////////////////////////////////////////////////////
-//
-//	Implementation of main() function for Csp application
-//
-// ////////////////////////////////////////////////////////////////////
-func main() {
-
-	customLog.PrintLogMsg(LOG.InfoLevel, "CSP application template starts")
-
-	// Initialize FSM
-	customLog.PrintLogMsg(LOG.InfoLevel, "Init FSM")
-	initFsm()
-	customLog.PrintLogMsg(LOG.InfoLevel, "Start FSM")
-	go startApp()
-
-	// Check if FSM ends...
-	for {
-		time.Sleep(5000 * time.Millisecond)
-		if fsmPtr.Current() == "Final" {
-			customLog.PrintLogMsg(LOG.DebugLevel, "FSM Final state")
-			break
-		}
-	}
-	customLog.PrintLogMsg(LOG.InfoLevel, "CSP application template ends")
-	os.Exit(1)
 }
