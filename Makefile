@@ -1,5 +1,5 @@
 
-.PHONY: build all-build clean
+.PHONY: build all-build clean test
 
 ALL_ARCH := amd64 arm64 arm
 

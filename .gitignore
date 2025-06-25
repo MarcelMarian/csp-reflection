@@ -8,6 +8,8 @@ bin/*
 *.signed.tar.gz
 *.pb.go
 
+*.test
+*.out
 whitesource-fs-agent.config
 whitesource-fs-agent.jar
 whitesource/

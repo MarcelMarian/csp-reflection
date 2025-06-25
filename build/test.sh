@@ -26,8 +26,8 @@ TARGETS=$(for d in "$@"; do echo ./$d/...; done)
 
 go install github.com/jstemmer/go-junit-report/v2@latest
 go install github.com/boumenot/gocover-cobertura@latest
-export PATH="$PATH:$GOPATH/bin"
 export GOPATH="$HOME/go"
+export PATH="$PATH:$GOPATH/bin"
 mkdir -p ./tests/functional_tests/reports
 
 echo "Running tests:"
