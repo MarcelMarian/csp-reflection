@@ -5,9 +5,11 @@ go 1.21
 require (
 	github.com/eclipse/paho.mqtt.golang v1.5.0
 	github.com/go-redis/redis v6.15.9+incompatible
+	github.com/layeh/gopher-json v0.0.0-20201124131017-552bb3c4c3bf
 	github.com/looplab/fsm v1.0.2
 	github.com/minio/minio-go/v7 v7.0.69
 	github.com/stretchr/testify v1.10.0
+	github.com/yuin/gopher-lua v1.1.1
 	google.golang.org/protobuf v1.33.0
 )
 
