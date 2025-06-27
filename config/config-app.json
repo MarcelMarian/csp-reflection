@@ -1,0 +1,38 @@
+{
+    "appName": "CSPApplication",
+    "version": "1.0.0",
+    "loggerConfig": {
+        "logLevel": "info",
+        "outputFormat": "json"
+    },
+    "fsmConfig": {
+        "fsmMaxNumRetries": -1
+    },
+    "appVersioningConfig": {
+        "enable": false
+    },
+    "customPermissionConfig": {
+        "commandLua": "",
+        "fileLua": ""
+    },
+    "redisConfig": {
+        "redisHost": "sc-redis_redis",
+        "redisPort": 6379,
+        "redisSubStreams": "",
+        "redisPubStreams": ""
+    },
+    "minioConfig": {
+        "endpoint": "sc-minio_minio:9000",
+        "accessKeyId": "minioadmin",
+        "secretAccessKey": "minioadmin",
+        "minioUseSSL": false,
+        "contentType": "",
+        "location": "default"
+    },
+    "mqttConfig": {
+        "mqttHost": "predix-edge-broker",
+        "mqttPort": 1883,
+        "mqttSubTopics": "",
+        "mqttPubTopics": ""
+    }
+}

@@ -7,15 +7,11 @@
     "Update release"
   ],
   "config": {
-    "main_cfg": "config-apptemplate.zip",
+    "main_cfg": "config-app.zip",
     "cfg_files": [
       {
-        "name": "config-apptemplate.json",
+        "name": "config-app.json",
         "compat_versions": ["1.0.0"]
-      },
-      {
-        "name": "config-permission.json",
-        "compat_versions": ["1.1.0"]
       }
     ]
   }
