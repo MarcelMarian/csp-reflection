@@ -10,6 +10,9 @@ import (
 	LOG "github.apps.gevernova.net/GS-ST-INNER-SOURCE/csp-golang-app-template/cmd/apptemplate/customLogger"
 )
 
+var configDataPtr *AdapterConfig
+var defaultConfigFile = "/data/config/config-app.json"
+
 var maxTimeForCheckConnections = 5 // In seconds
 var settingsActivationRetries int32
 
@@ -81,6 +84,18 @@ func enter_state(_ context.Context, e *fsm.Event) {
 
 func initApp(_ context.Context, e *fsm.Event) {
 
+	// Check the location of the default configuration files
+	err := checkLocationDefaultConfigFiles()
+	if err != nil {
+		customLog.PrintLogf(LOG.ErrLevel, "Check Location Default Config Files error: %v", err)
+	}
+
+	// Initialize configuration: load configuration files
+	configDataPtr = initConfig(defaultConfigFile)
+
+	// Update logger configuration
+	customLog.ConfigLogger(LOG.LoggerLevel(configDataPtr.LoggerConfig.LogLevel), LOG.OutputFormat(configDataPtr.LoggerConfig.OutputFormat))
+
 	eventChange("initIO")
 }
 
@@ -106,6 +121,12 @@ func settingsActivationFail(_ context.Context, e *fsm.Event) {
 }
 
 func settingsChange(_ context.Context, e *fsm.Event) {
+
+	// Initialize configuration: load configuration files
+	configDataPtr = initConfig(defaultConfigFile)
+
+	// Update logger configuration
+	customLog.ConfigLogger(LOG.LoggerLevel(configDataPtr.LoggerConfig.LogLevel), LOG.OutputFormat(configDataPtr.LoggerConfig.OutputFormat))
 
 	eventChange("initIO")
 }

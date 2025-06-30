@@ -2,8 +2,11 @@ package main
 
 import (
 	"encoding/json"
+	"errors"
+	"fmt"
 	"io"
 	"os"
+	"path/filepath"
 	"reflect"
 
 	LOG "github.apps.gevernova.net/GS-ST-INNER-SOURCE/csp-golang-app-template/cmd/apptemplate/customLogger"
@@ -63,6 +66,8 @@ type AdapterConfig struct {
 }
 
 var configData AdapterConfig
+var defaultConfigPath = "/data/config"
+var defaultSrcConfigPath = "/config"
 
 func initConfig(configPath string) *AdapterConfig {
 
@@ -103,4 +108,87 @@ func initConfig(configPath string) *AdapterConfig {
 	}
 
 	return &configData
+}
+
+func copyConfigFilesToDefaultLocation() error {
+	// Copy files from /config folder to /data/config folder
+	entries, err := os.ReadDir(defaultSrcConfigPath)
+	if err != nil {
+		return err
+	}
+	for _, entry := range entries {
+		sourcePath := filepath.Join(defaultSrcConfigPath, entry.Name())
+		destPath := filepath.Join(defaultConfigPath, entry.Name())
+
+		sourceFileStat, err := os.Stat(sourcePath)
+		if err != nil {
+			return err
+		}
+		if !sourceFileStat.Mode().IsRegular() {
+			err = fmt.Errorf("%s is not a regular file", sourcePath)
+			return err
+		}
+
+		source, err := os.Open(sourcePath)
+		if err != nil {
+			return err
+		}
+		defer source.Close()
+
+		destination, err := os.Create(destPath)
+		if err != nil {
+			return err
+		}
+		defer destination.Close()
+
+		_, err = io.Copy(destination, source)
+		if err != nil {
+			return err
+		}
+	}
+	return nil
+}
+
+func isEmptyDir(name string) (bool, error) {
+	entries, err := os.ReadDir(name)
+	if err != nil {
+		return false, err
+	}
+	return len(entries) == 0, nil
+}
+
+func checkLocationDefaultConfigFiles() error {
+	if _, err := os.Stat(defaultConfigPath); errors.Is(err, os.ErrNotExist) {
+		customLog.PrintLogf(LOG.DebugLevel, "Default config folder %s not exist", defaultConfigPath)
+
+		// Create the default configuration folder
+		err = os.Mkdir(defaultConfigPath, 0770) // 0770 Unix permission bits
+		if err != nil && !os.IsExist(err) {
+			return err
+		}
+		// Copy files from /config folder to /data/config folder
+		if err = copyConfigFilesToDefaultLocation(); err != nil {
+			return err
+		}
+
+		customLog.PrintLogMsg(LOG.DebugLevel, "Create default config folder and copy files from /config folder")
+	} else {
+		// Check if default configuration folder is empty
+		empty, err := isEmptyDir(defaultConfigPath)
+		if err != nil {
+			return err
+		}
+		if empty {
+			customLog.PrintLogf(LOG.DebugLevel, "Default config folder %s exists, but empty", defaultConfigPath)
+			// Copy files from /config folder to /data/config folder
+			if err = copyConfigFilesToDefaultLocation(); err != nil {
+				return err
+			}
+			customLog.PrintLogMsg(LOG.DebugLevel, "Copy files from /config folder")
+		} else {
+			customLog.PrintLogf(LOG.InfoLevel, "Default config folder %s exists and not empty", defaultConfigPath)
+		}
+	}
+
+	return nil
 }

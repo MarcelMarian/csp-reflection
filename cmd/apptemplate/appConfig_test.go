@@ -110,3 +110,41 @@ func TestSaveMqttConfig(t *testing.T) {
 		t.Fatalf("Expected %v, got %v", *config, loadedConfig)
 	}
 }
+
+func TestCopyConfigFilesToDefaultLocation(t *testing.T) {
+	// This test requires setting up a mock file system or using a temporary directory
+	// Implement as needed based on your environment
+}
+
+func TestIsEmptyDir(t *testing.T) {
+	dir := t.TempDir()
+
+	isEmpty, err := isEmptyDir(dir)
+	if err != nil {
+		t.Fatalf("Expected no error, got %v", err)
+	}
+
+	if !isEmpty {
+		t.Fatalf("Expected directory to be empty")
+	}
+
+	file, err := os.CreateTemp(dir, "testfile")
+	if err != nil {
+		t.Fatalf("Expected no error, got %v", err)
+	}
+	file.Close()
+
+	isEmpty, err = isEmptyDir(dir)
+	if err != nil {
+		t.Fatalf("Expected no error, got %v", err)
+	}
+
+	if isEmpty {
+		t.Fatalf("Expected directory to not be empty")
+	}
+}
+
+func TestCheckLocationDefaultConfigFiles(t *testing.T) {
+	// This test requires setting up a mock file system or using a temporary directory
+	// Implement as needed based on your environment
+}
