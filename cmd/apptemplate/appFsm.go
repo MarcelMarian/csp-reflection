@@ -2,12 +2,14 @@ package main
 
 import (
 	"context"
+	"fmt"
 	"sync"
 	"time"
 
 	"github.com/looplab/fsm"
 
 	LOG "github.apps.gevernova.net/GS-ST-INNER-SOURCE/csp-golang-app-template/cmd/apptemplate/customLogger"
+	REDIS "github.apps.gevernova.net/GS-ST-INNER-SOURCE/csp-golang-app-template/cmd/apptemplate/redisClient"
 )
 
 var configDataPtr *AdapterConfig
@@ -20,6 +22,15 @@ var newEvent string = ""
 var msgSettingChange = make(chan string)
 var exitFSM bool = false
 var mutexexitFSM sync.Mutex
+
+type ConnState uint8
+
+const (
+	CONNSTATE_REDIS ConnState = 1 << iota
+	CONNSTATE_NONE  ConnState = 0
+)
+
+var connectionState ConnState
 
 //////////////////////////////////////////////////////////////////////
 // 	Implementation of FSM auxiliary functions for CSP application
@@ -70,6 +81,36 @@ func GetCurrentState() {
 	customLog.PrintLogf(LOG.InfoLevel, "Current state is %s", fsmPtr.Current())
 }
 
+func checkConnState(conn_id ConnState) bool {
+	if connectionState&conn_id != 0 {
+		return false // Not Connected
+	} else {
+		return true // Connected
+	}
+}
+
+func setConnState(conn_id ConnState) {
+	connectionState = connectionState | conn_id
+}
+
+func clearConnState(conn_id ConnState) {
+	connectionState = connectionState &^ conn_id
+}
+
+func checkRedisConnection() {
+	pong, err := REDIS.RedisPingTest()
+
+	if err != nil {
+		customLog.PrintLogf(LOG.WarnLevel, "Redis connection failed: %v", err)
+		setConnState(CONNSTATE_REDIS)
+	} else if pong == "PONG" {
+		clearConnState(CONNSTATE_REDIS)
+	} else {
+		customLog.PrintLogMsg(LOG.ErrLevel, "Redis response unexpected")
+		setConnState(CONNSTATE_REDIS)
+	}
+}
+
 //////////////////////////////////////////////////////////////////////
 // 	Implementation of FSM callbacks for CSP application
 //////////////////////////////////////////////////////////////////////
@@ -101,7 +142,12 @@ func initApp(_ context.Context, e *fsm.Event) {
 
 func initIO(_ context.Context, e *fsm.Event) {
 
-	// Set to 0 the number of retries to get the gRPC server started
+	// Initialize Redis client
+	customLog.PrintLogf(LOG.DebugLevel, "Redis client IP address is %s:%d", configDataPtr.RedisConfig.Address, configDataPtr.RedisConfig.Port)
+	uri := fmt.Sprintf("%s:%d", configDataPtr.RedisConfig.Address, configDataPtr.RedisConfig.Port)
+	REDIS.InitRedisClient(uri)
+
+	// Set to 0 the number of retries to pass the SettingsActivation state
 	settingsActivationRetries = 0
 
 	eventChange("settingsActivation")
@@ -122,6 +168,9 @@ func settingsActivationFail(_ context.Context, e *fsm.Event) {
 
 func settingsChange(_ context.Context, e *fsm.Event) {
 
+	// Close REDIS connection
+	REDIS.CloseRedisClient()
+
 	// Initialize configuration: load configuration files
 	configDataPtr = initConfig(defaultConfigFile)
 
@@ -141,6 +190,9 @@ func execCore(_ context.Context, e *fsm.Event) {
 		if timeForCheckConnections >= maxTimeForCheckConnections {
 			timeForCheckConnections = 0
 
+			// Check REDIS connection
+			checkRedisConnection()
+			time.Sleep(100 * time.Millisecond)
 		}
 
 		// Check settings change message from the routine adapterCommandManager()
@@ -154,6 +206,12 @@ func execCore(_ context.Context, e *fsm.Event) {
 		default: // Non-blocking channel operation
 		}
 		if event_type == "settingsChange" {
+			break
+		}
+
+		// Check connection state
+		if !checkConnState(CONNSTATE_REDIS) {
+			event_type = "coreRecovery"
 			break
 		}
 
@@ -175,10 +233,46 @@ func coreRecovery(_ context.Context, e *fsm.Event) {
 
 func waitForCoreRecovery(_ context.Context, e *fsm.Event) {
 
-	eventChange("appTermination")
+	var event_type string = ""
+	var num_retries int32 = 0
+	var timeForCheckConnections = 0
+
+	for {
+		timeForCheckConnections++
+		if timeForCheckConnections >= maxTimeForCheckConnections {
+			timeForCheckConnections = 0
+
+			// Check REDIS connection
+			if !checkConnState(CONNSTATE_REDIS) {
+				checkRedisConnection()
+
+			}
+		}
+
+		// Check connection state and number of retries
+		if checkConnState(CONNSTATE_REDIS) {
+			event_type = "execCore"
+			break
+		} else if configDataPtr.FsmConfig.MaxNumRetries != -1 {
+			// Default MaxNumRetries is -1, won't go to termination state
+			num_retries++
+			if num_retries > configDataPtr.FsmConfig.MaxNumRetries {
+				event_type = "appTermination"
+				break
+			}
+		}
+
+		// Sleep
+		time.Sleep(time.Second)
+	}
+
+	eventChange(event_type)
 }
 
 func appTermination(_ context.Context, e *fsm.Event) {
+
+	// Close REDIS connection
+	REDIS.CloseRedisClient()
 
 	eventChange("final")
 }

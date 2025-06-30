@@ -45,6 +45,10 @@ func TestGetCurrentState(t *testing.T) {
 	}
 }
 
+func TestCheckRedisConnection(t *testing.T) {
+	// This test requires setting up a mock Redis service
+}
+
 func TestLeaveState(t *testing.T) {
 	initFsm()
 	event := &fsm.Event{FSM: fsmPtr}
