@@ -27,7 +27,8 @@
         "secretAccessKey": "minioadmin",
         "minioUseSSL": false,
         "contentType": "",
-        "location": "default"
+        "location": "default",
+        "tmpfsLimitMB": 100
     },
     "mqttConfig": {
         "mqttHost": "predix-edge-broker",

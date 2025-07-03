@@ -2,7 +2,11 @@ package minioClient
 
 import (
 	"context"
+	"fmt"
+	"io"
 	"os"
+	"path/filepath"
+	"strings"
 
 	LOG "github.apps.gevernova.net/GS-ST-INNER-SOURCE/csp-golang-app-template/cmd/apptemplate/customLogger"
 	"github.com/minio/minio-go/v7"
@@ -27,10 +31,20 @@ var defaultSecretAccessKey = ""
 var defaultUseSSL = false
 var defaultLocation = "default"
 var defaultContentType = ""
+var defaultTmpfsLimitMB int32 = 1
+
+var (
+	errorMsgEmptyInput     = "Empty Input"
+	errorMsgFileNameFormat = "FileName format error"
+)
+var maxBufferFileSize int32 = 1024 * 1024 * 1024 //Buffer file size limit in /mnt/data, default is 1GB
+var maxTmpBufferFileUnit int32 = 1024 * 1024     //BUffer file size limit Unit value is 1MB
+var tmpfsFolder = "/tmp/%s"
+var mntDataFolder = "/data/%s"
 
 var minioClient *minio.Client
 
-func InitMinioClient(Endpoint, AccessKeyid, SecretAccessKey, ContentType, Location string, UseSsl bool) {
+func InitMinioClient(Endpoint, AccessKeyid, SecretAccessKey, ContentType, Location string, UseSsl bool, TmpfsLimitMB int32) {
 	var err error
 	defaultEndpoint = Endpoint
 	defaultAccessKeyID = AccessKeyid
@@ -38,6 +52,7 @@ func InitMinioClient(Endpoint, AccessKeyid, SecretAccessKey, ContentType, Locati
 	defaultUseSSL = UseSsl
 	defaultLocation = Location
 	defaultContentType = ContentType
+	defaultTmpfsLimitMB = TmpfsLimitMB
 
 	// Initialize minio client object.
 	minioClient, err = minio.New(defaultEndpoint,
@@ -182,4 +197,79 @@ func RemoveBucket(bucketName string) error {
 	}
 
 	return err
+}
+
+func getFolderFileNames(fileName string) (string, string) {
+	// From the fileName, get the name of the folder where the file is located and the name of the file
+	// Folder is used to check the authorization
+	folder, file := filepath.Split(fileName)
+
+	folder = strings.TrimPrefix(folder, "/")
+	folder = strings.TrimSuffix(folder, "/")
+
+	return folder, file
+}
+
+func getBucketObjectNames(fileName string) (string, string) {
+	// From the fileName, get the name of the bucket and the object according to the prefix method used by MinIO
+	// https://min.io/docs/minio/container/administration/concepts.html#can-i-organize-objects-in-a-folder-structure-within-buckets
+	filename := strings.TrimPrefix(fileName, "/") // If exists, delete leading '/'
+	parts := strings.Split(filename, "/")
+	bucket := parts[0]
+
+	// Delete 1st element of parts[]
+	copy(parts[0:], parts[1:])
+	parts[len(parts)-1] = ""
+	parts = parts[:len(parts)-1]
+	object := strings.Join(parts, "/")
+
+	return bucket, object
+}
+
+func CacheFileToLocal(fileName string) (string, error) {
+
+	var filePath string
+
+	if fileName == "" || fileName == "/" {
+		return "", fmt.Errorf("%s", errorMsgEmptyInput)
+	} else if !filepath.IsAbs(fileName) {
+		return "", fmt.Errorf("%s", errorMsgFileNameFormat)
+	}
+
+	folderStr, fileStr := getFolderFileNames(fileName)
+	if fileStr == "*" || folderStr == "*" {
+		return "", fmt.Errorf("%s", errorMsgFileNameFormat)
+	}
+
+	bucketName, objectName := getBucketObjectNames(fileName)
+	objInfo, err := minioClient.StatObject(context.Background(), bucketName, objectName, minio.GetObjectOptions{})
+
+	if err != nil {
+		return "", err
+	}
+
+	object, err := minioClient.GetObject(context.Background(), bucketName, objectName, minio.GetObjectOptions{})
+
+	if err != nil {
+		return "", err
+	}
+	defer object.Close()
+
+	if objInfo.Size <= int64(defaultTmpfsLimitMB*maxTmpBufferFileUnit) {
+		filePath = fmt.Sprintf(tmpfsFolder, fileStr)
+	} else if objInfo.Size <= int64(maxBufferFileSize) {
+		filePath = fmt.Sprintf(mntDataFolder, fileStr)
+	}
+
+	localFile, err := os.Create(filePath)
+	if err != nil {
+		return "", err
+	}
+	defer localFile.Close()
+
+	if _, err := io.Copy(localFile, object); err != nil {
+		return "", err
+	}
+
+	return filePath, nil
 }

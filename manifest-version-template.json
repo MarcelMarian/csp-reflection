@@ -2,6 +2,7 @@
   "sw-id": "{ARG_NAME}",
   "version": "{ARG_VERSION}",
   "release_date": "{RELEASE_TIME}",
+  "author": "",
   "description": "csp golang application template",
   "changelog": [
     "Update release"

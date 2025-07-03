@@ -44,6 +44,7 @@ type MinioStruct struct {
 	UseSsl          bool   `json:"minioUseSSL"`
 	ContentType     string `json:"contentType"`
 	Location        string `json:"location"`
+	TmpfsLimitMB    int32  `json:"tmpfsLimitMB"`
 }
 
 type MqttConfigStruct struct {

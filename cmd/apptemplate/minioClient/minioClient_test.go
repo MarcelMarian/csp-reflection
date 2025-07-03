@@ -65,28 +65,22 @@ func (m *MockMinioClient) RemoveBucket(ctx context.Context, bucketName string) e
 }
 
 func TestInitMinioClient(t *testing.T) {
-	/*conf := MinioStruct{
-		Endpoint:        "127.0.0.1:9000",
-		AccessKeyid:     "accessKey",
-		SecretAccessKey: "secretKey",
-		UseSsl:          false,
-		Location:        "us-east-1",
-	}
-	*/
 	Endpoint := "127.0.0.1:9000"
 	AccessKeyid := "accessKey"
 	SecretAccessKey := "secretKey"
 	UseSsl := false
 	ContentType := ""
 	Location := "us-east-1"
+	TmpfsLimitMB := int32(100)
 
-	InitMinioClient(Endpoint, AccessKeyid, SecretAccessKey, ContentType, Location, UseSsl)
+	InitMinioClient(Endpoint, AccessKeyid, SecretAccessKey, ContentType, Location, UseSsl, TmpfsLimitMB)
 
 	assert.Equal(t, defaultEndpoint, Endpoint)
 	assert.Equal(t, defaultAccessKeyID, AccessKeyid)
 	assert.Equal(t, defaultSecretAccessKey, SecretAccessKey)
 	assert.Equal(t, defaultUseSSL, UseSsl)
 	assert.Equal(t, defaultLocation, Location)
+	assert.Equal(t, defaultTmpfsLimitMB, TmpfsLimitMB)
 }
 
 // Need make mock Minio Client work
