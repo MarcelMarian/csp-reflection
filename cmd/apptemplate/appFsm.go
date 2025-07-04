@@ -12,7 +12,7 @@ import (
 	REDIS "github.apps.gevernova.net/GS-ST-INNER-SOURCE/csp-golang-app-template/cmd/apptemplate/redisClient"
 )
 
-var configDataPtr *AdapterConfig
+var configDataPtr *AppConfig
 var defaultConfigFile = "/data/config/config-app.json"
 
 var maxTimeForCheckConnections = 5 // In seconds
@@ -27,7 +27,8 @@ type ConnState uint8
 
 const (
 	CONNSTATE_REDIS ConnState = 1 << iota
-	CONNSTATE_NONE  ConnState = 0
+	CONNSTATE_MQTT_APPCOMMAND
+	CONNSTATE_NONE ConnState = 0
 )
 
 var connectionState ConnState
@@ -137,6 +138,11 @@ func initApp(_ context.Context, e *fsm.Event) {
 	// Update logger configuration
 	customLog.ConfigLogger(LOG.LoggerLevel(configDataPtr.LoggerConfig.LogLevel), LOG.OutputFormat(configDataPtr.LoggerConfig.OutputFormat))
 
+	// Initialize configuration: load Application Command configuration fike
+	if configDataPtr.AppVersioningCfg.Enable {
+		initAppCommandConfig(MqttConfigFile)
+	}
+
 	eventChange("initIO")
 }
 
@@ -146,6 +152,15 @@ func initIO(_ context.Context, e *fsm.Event) {
 	customLog.PrintLogf(LOG.DebugLevel, "Redis client IP address is %s:%d", configDataPtr.RedisConfig.Address, configDataPtr.RedisConfig.Port)
 	uri := fmt.Sprintf("%s:%d", configDataPtr.RedisConfig.Address, configDataPtr.RedisConfig.Port)
 	REDIS.InitRedisClient(uri)
+	// Check Redis connection
+	checkRedisConnection()
+
+	// Initialize mqtt client used for Application Command
+	if configDataPtr.AppVersioningCfg.Enable {
+		if err := appCommandMqttBrokerConnect(); err != nil {
+			setConnState(CONNSTATE_MQTT_APPCOMMAND)
+		}
+	}
 
 	// Set to 0 the number of retries to pass the SettingsActivation state
 	settingsActivationRetries = 0
@@ -155,21 +170,46 @@ func initIO(_ context.Context, e *fsm.Event) {
 
 func settingsActivation(_ context.Context, e *fsm.Event) {
 
-	eventChange("execCore")
+	var event_type string = "execCore"
+
+	// Start Application Command routine
+	if configDataPtr.AppVersioningCfg.Enable {
+		customLog.PrintLogMsg(LOG.DebugLevel, "Start Application Command routine")
+		go appCommandProcess()
+	}
+
+	eventChange(event_type)
 }
 
 func settingsActivationFail(_ context.Context, e *fsm.Event) {
 
+	var event_type string = "settingsActivation"
+
+	// Report error
+	customLog.PrintLogMsg(LOG.ErrLevel, "Settings Activation error")
+
+	// Check number of retries
+	if configDataPtr.FsmConfig.MaxNumRetries != -1 {
+		settingsActivationRetries++
+		if settingsActivationRetries > configDataPtr.FsmConfig.MaxNumRetries {
+			event_type = "appTermination"
+		}
+	}
 	// Sleep
 	time.Sleep(5 * time.Second)
 
-	eventChange("settingsActivation")
+	eventChange(event_type)
 }
 
 func settingsChange(_ context.Context, e *fsm.Event) {
 
 	// Close REDIS connection
 	REDIS.CloseRedisClient()
+
+	// Close mqtt client used for Application Command
+	if configDataPtr.AppVersioningCfg.Enable {
+		appCommandMqttBrokerDisconnect()
+	}
 
 	// Initialize configuration: load configuration files
 	configDataPtr = initConfig(defaultConfigFile)
@@ -193,9 +233,18 @@ func execCore(_ context.Context, e *fsm.Event) {
 			// Check REDIS connection
 			checkRedisConnection()
 			time.Sleep(100 * time.Millisecond)
+
+			// Check mqtt client used for Application Command
+			if configDataPtr.AppVersioningCfg.Enable {
+				if !appCommandMqttBrokerCheckState() {
+					setConnState(CONNSTATE_MQTT_APPCOMMAND)
+				}
+				time.Sleep(100 * time.Millisecond)
+			}
+
 		}
 
-		// Check settings change message from the routine adapterCommandManager()
+		// Check settings change message from the routine appCommandProcess()
 		select {
 		case msg := <-msgSettingChange:
 			if msg == "settingsChange" {
@@ -210,7 +259,7 @@ func execCore(_ context.Context, e *fsm.Event) {
 		}
 
 		// Check connection state
-		if !checkConnState(CONNSTATE_REDIS) {
+		if !checkConnState(CONNSTATE_REDIS | CONNSTATE_MQTT_APPCOMMAND) {
 			event_type = "coreRecovery"
 			break
 		}
@@ -247,10 +296,20 @@ func waitForCoreRecovery(_ context.Context, e *fsm.Event) {
 				checkRedisConnection()
 
 			}
+
+			// Reconnect mqtt client used for Application Command
+			if configDataPtr.AppVersioningCfg.Enable {
+				if !checkConnState(CONNSTATE_MQTT_APPCOMMAND) {
+					if err := appCommandMqttBrokerReconnect(); err == nil {
+						customLog.PrintLogMsg(LOG.InfoLevel, "Application Command mqtt client - Reconnect with MQTT Broker successfully")
+						clearConnState(CONNSTATE_MQTT_APPCOMMAND)
+					}
+				}
+			}
 		}
 
 		// Check connection state and number of retries
-		if checkConnState(CONNSTATE_REDIS) {
+		if checkConnState(CONNSTATE_REDIS | CONNSTATE_MQTT_APPCOMMAND) {
 			event_type = "execCore"
 			break
 		} else if configDataPtr.FsmConfig.MaxNumRetries != -1 {
@@ -273,6 +332,11 @@ func appTermination(_ context.Context, e *fsm.Event) {
 
 	// Close REDIS connection
 	REDIS.CloseRedisClient()
+
+	// Close mqtt client used for Application Command
+	if configDataPtr.AppVersioningCfg.Enable {
+		appCommandMqttBrokerDisconnect()
+	}
 
 	eventChange("final")
 }

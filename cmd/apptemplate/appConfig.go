@@ -21,7 +21,7 @@ type FsmConfigStruct struct {
 	MaxNumRetries int32 `json:"fsmMaxNumRetries"`
 }
 
-type AdapterVersioningCfgStruct struct {
+type AppVersioningCfgStruct struct {
 	Enable bool `json:"enable"`
 }
 
@@ -54,23 +54,23 @@ type MqttConfigStruct struct {
 	PubTopic string `json:"mqttPubTopics"`
 }
 
-type AdapterConfig struct {
+type AppConfig struct {
 	AppName                string                       `json:"appName"`
 	Version                string                       `json:"version"`
 	LoggerConfig           LoggerConfigStruct           `json:"loggerConfig"`
 	FsmConfig              FsmConfigStruct              `json:"fsmConfig"`
-	AdapterVersioningCfg   AdapterVersioningCfgStruct   `json:"adapterVersioningConfig"`
+	AppVersioningCfg       AppVersioningCfgStruct       `json:"appVersioningConfig"`
 	CustomPermissionConfig CustomPermissionConfigStruct `json:"customPermissionConfig"`
 	RedisConfig            RedisConfigStruct            `json:"redisConfig"`
 	MinioConfig            MinioStruct                  `json:"minioConfig"`
 	MqttConfig             MqttConfigStruct             `json:"mqttConfig"`
 }
 
-var configData AdapterConfig
+var configData AppConfig
 var defaultConfigPath = "/data/config"
 var defaultSrcConfigPath = "/config"
 
-func initConfig(configPath string) *AdapterConfig {
+func initConfig(configPath string) *AppConfig {
 
 	configFile, err := os.Open(configPath)
 

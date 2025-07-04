@@ -10,6 +10,7 @@
       {
         "service": "apptemplate",
         "variables": {
+          "LAUNCH_NETWORKS":"--network predix-edge-broker_net"
         }
       }
     ]
