@@ -3,7 +3,10 @@ package main
 import (
 	"context"
 	"fmt"
+	"os"
+	"os/signal"
 	"sync"
+	"syscall"
 	"time"
 
 	"github.com/looplab/fsm"
@@ -79,6 +82,23 @@ func exitFsmSignal() {
 	mutexexitFSM.Unlock()
 }
 
+// System signal handle
+func initSignalHandle() {
+	c := make(chan os.Signal, 1)
+	signal.Notify(c, os.Interrupt, syscall.SIGTERM)
+	go func() {
+		<-c
+		// Run Cleanup
+		customLog.PrintLogMsg(LOG.InfoLevel, "Get exit signal, exit now")
+
+		exitFsmSignal()
+
+		// Just in case FSM is blocked, wait 10 seconds and exit
+		time.Sleep(10 * time.Second)
+		os.Exit(1)
+	}()
+}
+
 func GetCurrentState() {
 	customLog.PrintLogf(LOG.InfoLevel, "Current state is %s", fsmPtr.Current())
 }
@@ -140,6 +160,9 @@ func enter_state(_ context.Context, e *fsm.Event) {
 }
 
 func initApp(_ context.Context, e *fsm.Event) {
+
+	// Initialize System signal handle
+	initSignalHandle()
 
 	// Check the location of the default configuration files
 	err := checkLocationDefaultConfigFiles()
@@ -279,6 +302,14 @@ func execCore(_ context.Context, e *fsm.Event) {
 			break
 		}
 
+		// Check message from System signal handle
+		mutexexitFSM.Lock()
+		if exitFSM {
+			mutexexitFSM.Unlock()
+			break
+		}
+		mutexexitFSM.Unlock()
+
 		// Check connection state
 		if !checkConnState(CONNSTATE_REDIS | CONNSTATE_MQTT_APPCOMMAND) {
 			event_type = "coreRecovery"
@@ -328,6 +359,14 @@ func waitForCoreRecovery(_ context.Context, e *fsm.Event) {
 				}
 			}
 		}
+
+		// Check message from System signal handle
+		mutexexitFSM.Lock()
+		if exitFSM {
+			mutexexitFSM.Unlock()
+			break
+		}
+		mutexexitFSM.Unlock()
 
 		// Check connection state and number of retries
 		if checkConnState(CONNSTATE_REDIS | CONNSTATE_MQTT_APPCOMMAND) {
