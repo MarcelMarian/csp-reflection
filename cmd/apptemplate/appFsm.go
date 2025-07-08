@@ -9,6 +9,7 @@ import (
 	"github.com/looplab/fsm"
 
 	LOG "github.apps.gevernova.net/GS-ST-INNER-SOURCE/csp-golang-app-template/cmd/apptemplate/customLogger"
+	MINIO "github.apps.gevernova.net/GS-ST-INNER-SOURCE/csp-golang-app-template/cmd/apptemplate/minioClient"
 	REDIS "github.apps.gevernova.net/GS-ST-INNER-SOURCE/csp-golang-app-template/cmd/apptemplate/redisClient"
 )
 
@@ -112,6 +113,20 @@ func checkRedisConnection() {
 	}
 }
 
+func initMinIOConnection() {
+
+	var minioConfig MINIO.MinioConfig
+
+	minioConfig.Endpoint = configDataPtr.MinioConfig.Endpoint
+	minioConfig.AccessKeyid = configDataPtr.MinioConfig.AccessKeyid
+	minioConfig.SecretAccessKey = configDataPtr.MinioConfig.SecretAccessKey
+	minioConfig.UseSsl = configDataPtr.MinioConfig.UseSsl
+	minioConfig.ContentType = configDataPtr.MinioConfig.ContentType
+	minioConfig.Location = configDataPtr.MinioConfig.Location
+
+	MINIO.InitMinioClient(&minioConfig, configDataPtr.MinioConfig.TmpfsLimitMB)
+}
+
 //////////////////////////////////////////////////////////////////////
 // 	Implementation of FSM callbacks for CSP application
 //////////////////////////////////////////////////////////////////////
@@ -147,6 +162,12 @@ func initApp(_ context.Context, e *fsm.Event) {
 }
 
 func initIO(_ context.Context, e *fsm.Event) {
+
+	// Clear the connection state bitmask
+	connectionState = CONNSTATE_NONE
+
+	// Initialize Minio client
+	initMinIOConnection()
 
 	// Initialize Redis client
 	customLog.PrintLogf(LOG.DebugLevel, "Redis client IP address is %s:%d", configDataPtr.RedisConfig.Address, configDataPtr.RedisConfig.Port)

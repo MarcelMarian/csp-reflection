@@ -44,14 +44,14 @@ var mntDataFolder = "/data/%s"
 
 var minioClient *minio.Client
 
-func InitMinioClient(Endpoint, AccessKeyid, SecretAccessKey, ContentType, Location string, UseSsl bool, TmpfsLimitMB int32) {
+func InitMinioClient(minioConfig *MinioConfig, TmpfsLimitMB int32) {
 	var err error
-	defaultEndpoint = Endpoint
-	defaultAccessKeyID = AccessKeyid
-	defaultSecretAccessKey = SecretAccessKey
-	defaultUseSSL = UseSsl
-	defaultLocation = Location
-	defaultContentType = ContentType
+	defaultEndpoint = minioConfig.Endpoint
+	defaultAccessKeyID = minioConfig.AccessKeyid
+	defaultSecretAccessKey = minioConfig.SecretAccessKey
+	defaultUseSSL = minioConfig.UseSsl
+	defaultLocation = minioConfig.Location
+	defaultContentType = minioConfig.ContentType
 	defaultTmpfsLimitMB = TmpfsLimitMB
 
 	// Initialize minio client object.

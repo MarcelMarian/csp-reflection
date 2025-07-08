@@ -65,21 +65,23 @@ func (m *MockMinioClient) RemoveBucket(ctx context.Context, bucketName string) e
 }
 
 func TestInitMinioClient(t *testing.T) {
-	Endpoint := "127.0.0.1:9000"
-	AccessKeyid := "accessKey"
-	SecretAccessKey := "secretKey"
-	UseSsl := false
-	ContentType := ""
-	Location := "us-east-1"
+	minioConfig := MinioConfig{
+		Endpoint:        "127.0.0.1:9000",
+		AccessKeyid:     "accessKey",
+		SecretAccessKey: "secretKey",
+		UseSsl:          false,
+		ContentType:     "",
+		Location:        "us-east-1",
+	}
 	TmpfsLimitMB := int32(100)
 
-	InitMinioClient(Endpoint, AccessKeyid, SecretAccessKey, ContentType, Location, UseSsl, TmpfsLimitMB)
+	InitMinioClient(&minioConfig, TmpfsLimitMB)
 
-	assert.Equal(t, defaultEndpoint, Endpoint)
-	assert.Equal(t, defaultAccessKeyID, AccessKeyid)
-	assert.Equal(t, defaultSecretAccessKey, SecretAccessKey)
-	assert.Equal(t, defaultUseSSL, UseSsl)
-	assert.Equal(t, defaultLocation, Location)
+	assert.Equal(t, defaultEndpoint, minioConfig.Endpoint)
+	assert.Equal(t, defaultAccessKeyID, minioConfig.AccessKeyid)
+	assert.Equal(t, defaultSecretAccessKey, minioConfig.SecretAccessKey)
+	assert.Equal(t, defaultUseSSL, minioConfig.UseSsl)
+	assert.Equal(t, defaultLocation, minioConfig.Location)
 	assert.Equal(t, defaultTmpfsLimitMB, TmpfsLimitMB)
 }
 
