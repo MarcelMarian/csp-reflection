@@ -49,3 +49,8 @@ rm -f $TARBALLNAME
 rm -f manifest.json
 rm -f docker-compose.yml
 rm -f manifest-version.json
+
+# Generate manifest-app.json
+CONFIG_MANIFEST_TEMPLATE=config/manifest-app-template.json
+sed -e "s|{ARG_NAME}|${APPNAME}|g" \
+    ${CONFIG_MANIFEST_TEMPLATE} > config/manifest-app.json
