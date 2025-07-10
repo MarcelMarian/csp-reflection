@@ -11,7 +11,7 @@ set -eu
 
 echo "Cleaning up"
 rm -f *.gz
-rm -f cmd/apptemplate/*.pb.go
+rm -f cmd/${APPNAME}/*.pb.go
 rm -f bin/${APPNAME}
 rm -f bin/${OS}_arm64/${APPNAME}
 rm -f bin/${OS}_arm/${APPNAME}

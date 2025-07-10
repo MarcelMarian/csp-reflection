@@ -1,14 +1,14 @@
 {
   "manifest": {
-    "name":"apptemplate",
+    "name":"{ARG_NAME}",
     "edgecore": [
       {
-        "service": "apptemplate"
+        "service": "{ARG_NAME}"
       }
     ],
     "privileged": [
       {
-        "service": "apptemplate",
+        "service": "{ARG_NAME}",
         "variables": {
           "LAUNCH_NETWORKS":"--network predix-edge-broker_net"
         }

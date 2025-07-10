@@ -37,7 +37,7 @@ The variables (and their default values are shown below).
 |----------|-------------|---------------|
 | `OS` | The value of GOOS to use | `linux` |
 | `ARCH` | The value of GOARCH to use | `amd64` |
-| `APPNAME` | The name of the application binary | `apptemplate` |
+| `APPNAME` | The name of the application binary | `${APP_NAME}` |
 | `VERSION` | The semantic version of the application | `1.0.0` |
 | `REGISTRY` | The Docker Trusted Registry to push and pull to/from | `artifactory.apps.gevernova.net/ysfpw-docker` |
 | `BUILD_IMAGE` | The name of the build container | `csp-golang:1.21-bookworm` |
@@ -106,23 +106,23 @@ Discover the IP address of the Predix Edge OS instance to which you want to depl
 
 Copy the application `.tar.gz` file to the Predix Edge instance; for example:
 ```bash
-scp ./apptemplate-1.0.0-amd64.tar.gz root@$IPADDR:/mnt/data/.
+scp ./${APP_NAME}-1.0.0-amd64.tar.gz root@$IPADDR:/mnt/data/.
 ```
 where `IPADDR` is the IP address of the target.
 
-Login to the target using ssh and deploy the application giving it an instance identifer of `apptemplate`:
+Login to the target using ssh and deploy the application giving it an instance identifer of `${APP_NAME}`:
 ```bash
 cd /mnt/data
 curl http://localhost/api/v1/applications \
     --unix-socket /var/run/edge-core/edge-core.sock \
     -X POST \
-    -F "file=@apptemplate-1.0.0-amd64.tar.gz" \
-    -H "app_name: apptemplate"
+    -F "file=@${APP_NAME}-1.0.0-amd64.tar.gz" \
+    -H "app_name: ${APP_NAME}"
 ```
 
 The application can subsequently be deleted as follows:
 ```bash
-curl http://localhost/api/v1/applications/apptemplate \
+curl http://localhost/api/v1/applications/${APP_NAME} \
     --unix-socket /var/run/edge-core/edge-core.sock \
     -X DELETE
 ```
@@ -133,26 +133,26 @@ Discover the IP address of the Predix Edge OS instance to which you want to depl
 
 Copy the application `.tar.gz` file to the Predix Edge instance; for example:
 ```bash
-scp ./apptemplate-1.0.0-amd64.tar.gz root@$IPADDR:/mnt/data/.
+scp ./${APP_NAME}-1.0.0-amd64.tar.gz root@$IPADDR:/mnt/data/.
 ```
 where `IPADDR` is the IP address of the target.
 
-Login to the target using ssh and deploy the application giving it an instance identifer of `apptemplate`,
+Login to the target using ssh and deploy the application giving it an instance identifer of `${APP_NAME}`,
 note we are able to do this by remounting the root file system as read write:
 ```bash
 mount -o rw,remount /
-mv /mnt/data/apptemplate.tar.gz /opt/application-system-containers/apptemplate.tar.gz
-docker stack rm apptemplate
+mv /mnt/data/${APP_NAME}.tar.gz /opt/application-system-containers/${APP_NAME}.tar.gz
+docker stack rm ${APP_NAME}
 set -o allexport
 . /opt/edge-agent/edge-agent-environment
 set +o allexport
 sleep 5
-/opt/edge-agent/app-deploy apptemplate /opt/application-system-containers/apptemplate.tar.gz
+/opt/edge-agent/app-deploy ${APP_NAME} /opt/application-system-containers/${APP_NAME}.tar.gz
 ```
 
 The application can subsequently be deleted as follows:
 ```bash
-/opt/edge-agent/app-delete --appInstanceId=apptemplate
+/opt/edge-agent/app-delete --appInstanceId=${APP_NAME}
 ```
 # Security
 ## Signing Tools

@@ -3,7 +3,7 @@
   "version": "{ARG_VERSION}",
   "release_date": "{RELEASE_TIME}",
   "author": "",
-  "description": "csp golang application template",
+  "description": "csp golang application",
   "changelog": [
     "Update release"
   ],
