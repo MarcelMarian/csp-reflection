@@ -14,7 +14,7 @@ pipeline {
 
     environment {
         ARCH = 'amd64'
-        NAME = 'apptemplate'
+        APP_NAME = 'cspapplication'
         DTR = 'artifactory.apps.gevernova.net'
         DTR_CREDS = credentials('CSP_DTR_CREDENTIALS')
 
@@ -24,7 +24,7 @@ pipeline {
         CONFLUENCE_URL = "https://stamp.gs.ec.ge.com/confluence"
         CONFLUENCE_PAGE = ""
         CONFLUENCE_SPACE = ""
-        APP_NAME = "csp-golang-app-template"
+        RN_APP_NAME = "application"
     }
 
     stages {
@@ -161,8 +161,8 @@ pipeline {
                                 pip config set global.extra-index-url https://\${USER}:\${PASSWORD}@artifactory.apps.gevernova.net/artifactory/api/pypi/devops-tools/simple
                                 pip install automatic-release-notes==1.18.0
                                 pip install natsort==8.4.0
-                                auto-rn generate --project $JIRA_PROJECT --version $APP_NAME-v$APP_VERSION --status \"In Progress,Internal Review,Implemented,Ready For Testing,In Test,In Review,Done\" --disable-verifications
-                                auto-rn upload --file RN-$APP_NAME-v$APP_VERSION.pdf --confluence-space $CONFLUENCE_SPACE --page-name="$CONFLUENCE_PAGE"
+                                auto-rn generate --project $JIRA_PROJECT --version $RN_APP_NAME-v$APP_VERSION --status \"In Progress,Internal Review,Implemented,Ready For Testing,In Test,In Review,Done\" --disable-verifications
+                                auto-rn upload --file RN-$RN_APP_NAME-v$APP_VERSION.pdf --confluence-space $CONFLUENCE_SPACE --page-name="$CONFLUENCE_PAGE"
                                 '''
                         } catch(err)  {
                             echo "Error cause: ${err}"
@@ -189,8 +189,8 @@ pipeline {
                   def fileSpec = """{
                       "files": [
                         {
-                          "pattern": "${NAME}-*.tar.gz",
-                          "target": "${snapshot}/${APP_NAME}/${BRANCH_NAME}/"
+                          "pattern": "${APP_NAME}-*.tar.gz",
+                          "target": "${snapshot}/${RN_APP_NAME}/${BRANCH_NAME}/"
                         }
                       ]
                   }"""
@@ -222,8 +222,8 @@ pipeline {
                   def fileSpec = """{
                       "files": [
                         {
-                          "pattern": "${NAME}-*.tar.gz",
-                          "target": "${snapshot}/${APP_NAME}/"
+                          "pattern": "${APP_NAME}-*.tar.gz",
+                          "target": "${snapshot}/${RN_APP_NAME}/"
                         }
                       ]
                   }"""
@@ -288,7 +288,7 @@ pipeline {
                                     def fileSpec = """{
                                         "files": [
                                             {
-                                            "pattern": "${snapshot}/${APP_NAME}/${NAME}-${env.APP_VERSION}*.tar.gz",
+                                            "pattern": "${snapshot}/${RN_APP_NAME}/${APP_NAME}-${env.APP_VERSION}*.tar.gz",
                                             "target": "./"
                                             }
                                         ]
@@ -296,13 +296,13 @@ pipeline {
                                     artUploadServer.download(fileSpec)
                                 }
                                 sh '''
-                                    tar -xvzf $(pwd)/${APP_NAME}/${NAME}-'''+ env.APP_VERSION +'''-amd64.tar.gz
-                                    tar -xvzf $(pwd)/${APP_NAME}/${NAME}-'''+ env.APP_VERSION +'''-arm64.tar.gz
-                                    tar -xvzf $(pwd)/${APP_NAME}/${NAME}-'''+ env.APP_VERSION +'''-arm.tar.gz
+                                    tar -xvzf $(pwd)/${RN_APP_NAME}/${APP_NAME}-'''+ env.APP_VERSION +'''-amd64.tar.gz
+                                    tar -xvzf $(pwd)/${RN_APP_NAME}/${APP_NAME}-'''+ env.APP_VERSION +'''-arm64.tar.gz
+                                    tar -xvzf $(pwd)/${RN_APP_NAME}/${APP_NAME}-'''+ env.APP_VERSION +'''-arm.tar.gz
                                     export TRIVY_RUN_AS_PLUGIN=aqua
-                                    sudo trivy image --format cyclonedx --output SBOM_'''+ env.APP_VERSION +'''_CycloneDX_amd64.json --input ${NAME}-'''+ env.APP_VERSION + '''-amd64.tar
-                                    sudo trivy image --format cyclonedx --output SBOM_'''+ env.APP_VERSION +'''_CycloneDX_arm64.json --input ${NAME}-'''+ env.APP_VERSION + '''-arm64.tar
-                                    sudo trivy image --format cyclonedx --output SBOM_'''+ env.APP_VERSION +'''_CycloneDX_arm.json --input ${NAME}-'''+ env.APP_VERSION + '''-arm.tar
+                                    sudo trivy image --format cyclonedx --output SBOM_'''+ env.APP_VERSION +'''_CycloneDX_amd64.json --input ${APP_NAME}-'''+ env.APP_VERSION + '''-amd64.tar
+                                    sudo trivy image --format cyclonedx --output SBOM_'''+ env.APP_VERSION +'''_CycloneDX_arm64.json --input ${APP_NAME}-'''+ env.APP_VERSION + '''-arm64.tar
+                                    sudo trivy image --format cyclonedx --output SBOM_'''+ env.APP_VERSION +'''_CycloneDX_arm.json --input ${APP_NAME}-'''+ env.APP_VERSION + '''-arm.tar
                                 '''
                                 script {
                                     def snapshot = 'YSFPW'
@@ -310,7 +310,7 @@ pipeline {
                                         "files": [
                                             {
                                             "pattern": "SBOM_${env.APP_VERSION}_CycloneDX*.json",
-                                            "target": "${snapshot}/${APP_NAME}/${env.APP_VERSION_FIRST_DIGIT}/${env.APP_VERSION}/SBOM/"
+                                            "target": "${snapshot}/${RN_APP_NAME}/${env.APP_VERSION_FIRST_DIGIT}/${env.APP_VERSION}/SBOM/"
                                             }
                                         ]
                                     }"""
@@ -323,7 +323,7 @@ pipeline {
                                     def fileSpec = """{
                                         "files": [
                                             {
-                                            "pattern": "${snapshot}/${APP_NAME}/${BRANCH_NAME}/${NAME}-${env.APP_VERSION}*.tar.gz",
+                                            "pattern": "${snapshot}/${RN_APP_NAME}/${BRANCH_NAME}/${APP_NAME}-${env.APP_VERSION}*.tar.gz",
                                             "target": "./"
                                             }
                                         ]
@@ -331,13 +331,13 @@ pipeline {
                                     artUploadServer.download(fileSpec)
                                 }
                                 sh '''
-                                    tar -xvzf $(pwd)/${APP_NAME}/'''+ env.BRANCH_NAME +'''/${NAME}-'''+ env.APP_VERSION +'''-amd64.tar.gz
-                                    tar -xvzf $(pwd)/${APP_NAME}/'''+ env.BRANCH_NAME +'''/${NAME}-'''+ env.APP_VERSION +'''-arm64.tar.gz
-                                    tar -xvzf $(pwd)/${APP_NAME}/'''+ env.BRANCH_NAME +'''/${NAME}-'''+ env.APP_VERSION +'''-arm.tar.gz
+                                    tar -xvzf $(pwd)/${RN_APP_NAME}/'''+ env.BRANCH_NAME +'''/${APP_NAME}-'''+ env.APP_VERSION +'''-amd64.tar.gz
+                                    tar -xvzf $(pwd)/${RN_APP_NAME}/'''+ env.BRANCH_NAME +'''/${APP_NAME}-'''+ env.APP_VERSION +'''-arm64.tar.gz
+                                    tar -xvzf $(pwd)/${RN_APP_NAME}/'''+ env.BRANCH_NAME +'''/${APP_NAME}-'''+ env.APP_VERSION +'''-arm.tar.gz
                                     export TRIVY_RUN_AS_PLUGIN=aqua
-                                    sudo trivy image --format cyclonedx --output SBOM_'''+ env.APP_VERSION +'''_CycloneDX_amd64.json --input ${NAME}-'''+ env.APP_VERSION + '''-amd64.tar
-                                    sudo trivy image --format cyclonedx --output SBOM_'''+ env.APP_VERSION +'''_CycloneDX_arm64.json --input ${NAME}-'''+ env.APP_VERSION + '''-arm64.tar
-                                    sudo trivy image --format cyclonedx --output SBOM_'''+ env.APP_VERSION +'''_CycloneDX_arm.json --input ${NAME}-'''+ env.APP_VERSION + '''-arm.tar
+                                    sudo trivy image --format cyclonedx --output SBOM_'''+ env.APP_VERSION +'''_CycloneDX_amd64.json --input ${APP_NAME}-'''+ env.APP_VERSION + '''-amd64.tar
+                                    sudo trivy image --format cyclonedx --output SBOM_'''+ env.APP_VERSION +'''_CycloneDX_arm64.json --input ${APP_NAME}-'''+ env.APP_VERSION + '''-arm64.tar
+                                    sudo trivy image --format cyclonedx --output SBOM_'''+ env.APP_VERSION +'''_CycloneDX_arm.json --input ${APP_NAME}-'''+ env.APP_VERSION + '''-arm.tar
                                 '''
                                 script {
                                     def snapshot = 'YSFPW-SNAPSHOT'
@@ -345,7 +345,7 @@ pipeline {
                                         "files": [
                                             {
                                             "pattern": "SBOM_${env.APP_VERSION}_CycloneDX*.json",
-                                            "target": "${snapshot}/${APP_NAME}/${env.APP_VERSION_FIRST_DIGIT}/${env.APP_VERSION}/SBOM/"
+                                            "target": "${snapshot}/${RN_APP_NAME}/${env.APP_VERSION_FIRST_DIGIT}/${env.APP_VERSION}/SBOM/"
                                             }
                                         ]
                                     }"""
