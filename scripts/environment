@@ -2,7 +2,7 @@
 
 DEFAULT_OS=linux
 DEFAULT_ARCH=amd64
-DEFAULT_APPNAME=apptemplate
+DEFAULT_APPNAME=cspapplication
 DEFAULT_VERSION=1.0.0
 DEFAULT_REGISTRY=artifactory.apps.gevernova.net/ysfpw-docker
 DEFAULT_PROTODIR=proto

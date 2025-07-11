@@ -4,7 +4,7 @@ import (
 	"os"
 	"time"
 
-	LOG "github.apps.gevernova.net/GS-ST-INNER-SOURCE/csp-golang-app-template/cmd/apptemplate/customLogger"
+	LOG "github.apps.gevernova.net/GS-ST-INNER-SOURCE/csp-application/cmd/cspapplication/customLogger"
 )
 
 // Get the custom logger to record logs (singleton instance): JSON Logger by default

@@ -1,4 +1,4 @@
-module github.apps.gevernova.net/GS-ST-INNER-SOURCE/csp-golang-app-template
+module github.apps.gevernova.net/GS-ST-INNER-SOURCE/csp-application
 
 go 1.21
 

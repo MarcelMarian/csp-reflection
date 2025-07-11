@@ -11,9 +11,9 @@ import (
 
 	"github.com/looplab/fsm"
 
-	LOG "github.apps.gevernova.net/GS-ST-INNER-SOURCE/csp-golang-app-template/cmd/apptemplate/customLogger"
-	MINIO "github.apps.gevernova.net/GS-ST-INNER-SOURCE/csp-golang-app-template/cmd/apptemplate/minioClient"
-	REDIS "github.apps.gevernova.net/GS-ST-INNER-SOURCE/csp-golang-app-template/cmd/apptemplate/redisClient"
+	LOG "github.apps.gevernova.net/GS-ST-INNER-SOURCE/csp-application/cmd/cspapplication/customLogger"
+	MINIO "github.apps.gevernova.net/GS-ST-INNER-SOURCE/csp-application/cmd/cspapplication/minioClient"
+	REDIS "github.apps.gevernova.net/GS-ST-INNER-SOURCE/csp-application/cmd/cspapplication/redisClient"
 )
 
 var configDataPtr *AppConfig

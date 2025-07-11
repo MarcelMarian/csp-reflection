@@ -6,7 +6,7 @@ import (
 	"os"
 	"sync"
 
-	LOG "github.apps.gevernova.net/GS-ST-INNER-SOURCE/csp-golang-app-template/cmd/apptemplate/customLogger"
+	LOG "github.apps.gevernova.net/GS-ST-INNER-SOURCE/csp-application/cmd/cspapplication/customLogger"
 	MQTT "github.com/eclipse/paho.mqtt.golang"
 )
 

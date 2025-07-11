@@ -12,10 +12,10 @@ import (
 	"sync"
 	"time"
 
-	LOG "github.apps.gevernova.net/GS-ST-INNER-SOURCE/csp-golang-app-template/cmd/apptemplate/customLogger"
-	MINIO "github.apps.gevernova.net/GS-ST-INNER-SOURCE/csp-golang-app-template/cmd/apptemplate/minioClient"
-	MQTTBROKER "github.apps.gevernova.net/GS-ST-INNER-SOURCE/csp-golang-app-template/cmd/apptemplate/mqttBroker"
-	REDIS "github.apps.gevernova.net/GS-ST-INNER-SOURCE/csp-golang-app-template/cmd/apptemplate/redisClient"
+	LOG "github.apps.gevernova.net/GS-ST-INNER-SOURCE/csp-application/cmd/cspapplication/customLogger"
+	MINIO "github.apps.gevernova.net/GS-ST-INNER-SOURCE/csp-application/cmd/cspapplication/minioClient"
+	MQTTBROKER "github.apps.gevernova.net/GS-ST-INNER-SOURCE/csp-application/cmd/cspapplication/mqttBroker"
+	REDIS "github.apps.gevernova.net/GS-ST-INNER-SOURCE/csp-application/cmd/cspapplication/redisClient"
 )
 
 // //////////////////////////////////////////////////////////////////////////////////////////////////////

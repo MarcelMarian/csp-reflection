@@ -9,7 +9,7 @@ import (
 	"path/filepath"
 	"reflect"
 
-	LOG "github.apps.gevernova.net/GS-ST-INNER-SOURCE/csp-golang-app-template/cmd/apptemplate/customLogger"
+	LOG "github.apps.gevernova.net/GS-ST-INNER-SOURCE/csp-application/cmd/cspapplication/customLogger"
 )
 
 type LoggerConfigStruct struct {
