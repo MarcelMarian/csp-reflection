@@ -21,7 +21,7 @@ type FsmConfigStruct struct {
 	MaxNumRetries int32 `json:"fsmMaxNumRetries"`
 }
 
-type AppVersioningCfgStruct struct {
+type AppCommandConfigStruct struct {
 	Enable bool `json:"enable"`
 }
 
@@ -59,7 +59,7 @@ type AppConfig struct {
 	Version                string                       `json:"version"`
 	LoggerConfig           LoggerConfigStruct           `json:"loggerConfig"`
 	FsmConfig              FsmConfigStruct              `json:"fsmConfig"`
-	AppVersioningCfg       AppVersioningCfgStruct       `json:"appVersioningConfig"`
+	AppCommandConfig       AppCommandConfigStruct       `json:"appCommandConfig"`
 	CustomPermissionConfig CustomPermissionConfigStruct `json:"customPermissionConfig"`
 	RedisConfig            RedisConfigStruct            `json:"redisConfig"`
 	MinioConfig            MinioStruct                  `json:"minioConfig"`

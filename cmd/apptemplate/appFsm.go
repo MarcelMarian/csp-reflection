@@ -177,7 +177,7 @@ func initApp(_ context.Context, e *fsm.Event) {
 	customLog.ConfigLogger(LOG.LoggerLevel(configDataPtr.LoggerConfig.LogLevel), LOG.OutputFormat(configDataPtr.LoggerConfig.OutputFormat))
 
 	// Initialize configuration: load Application Command configuration fike
-	if configDataPtr.AppVersioningCfg.Enable {
+	if configDataPtr.AppCommandConfig.Enable {
 		initAppCommandConfig(MqttConfigFile)
 	}
 
@@ -200,7 +200,7 @@ func initIO(_ context.Context, e *fsm.Event) {
 	checkRedisConnection()
 
 	// Initialize mqtt client used for Application Command
-	if configDataPtr.AppVersioningCfg.Enable {
+	if configDataPtr.AppCommandConfig.Enable {
 		if err := appCommandMqttBrokerConnect(); err != nil {
 			setConnState(CONNSTATE_MQTT_APPCOMMAND)
 		}
@@ -217,7 +217,7 @@ func settingsActivation(_ context.Context, e *fsm.Event) {
 	var event_type string = "execCore"
 
 	// Start Application Command routine
-	if configDataPtr.AppVersioningCfg.Enable {
+	if configDataPtr.AppCommandConfig.Enable {
 		customLog.PrintLogMsg(LOG.DebugLevel, "Start Application Command routine")
 		go appCommandProcess()
 	}
@@ -251,7 +251,7 @@ func settingsChange(_ context.Context, e *fsm.Event) {
 	REDIS.CloseRedisClient()
 
 	// Close mqtt client used for Application Command
-	if configDataPtr.AppVersioningCfg.Enable {
+	if configDataPtr.AppCommandConfig.Enable {
 		appCommandMqttBrokerDisconnect()
 	}
 
@@ -279,7 +279,7 @@ func execCore(_ context.Context, e *fsm.Event) {
 			time.Sleep(100 * time.Millisecond)
 
 			// Check mqtt client used for Application Command
-			if configDataPtr.AppVersioningCfg.Enable {
+			if configDataPtr.AppCommandConfig.Enable {
 				if !appCommandMqttBrokerCheckState() {
 					setConnState(CONNSTATE_MQTT_APPCOMMAND)
 				}
@@ -350,7 +350,7 @@ func waitForCoreRecovery(_ context.Context, e *fsm.Event) {
 			}
 
 			// Reconnect mqtt client used for Application Command
-			if configDataPtr.AppVersioningCfg.Enable {
+			if configDataPtr.AppCommandConfig.Enable {
 				if !checkConnState(CONNSTATE_MQTT_APPCOMMAND) {
 					if err := appCommandMqttBrokerReconnect(); err == nil {
 						customLog.PrintLogMsg(LOG.InfoLevel, "Application Command mqtt client - Reconnect with MQTT Broker successfully")
@@ -394,7 +394,7 @@ func appTermination(_ context.Context, e *fsm.Event) {
 	REDIS.CloseRedisClient()
 
 	// Close mqtt client used for Application Command
-	if configDataPtr.AppVersioningCfg.Enable {
+	if configDataPtr.AppCommandConfig.Enable {
 		appCommandMqttBrokerDisconnect()
 	}
 

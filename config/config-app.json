@@ -8,7 +8,7 @@
     "fsmConfig": {
         "fsmMaxNumRetries": -1
     },
-    "appVersioningConfig": {
+    "appCommandConfig": {
         "enable": false
     },
     "customPermissionConfig": {
