@@ -25,9 +25,8 @@ type AppCommandConfigStruct struct {
 	Enable bool `json:"enable"`
 }
 
-type CustomPermissionConfigStruct struct {
-	CommandPermissionLua string `json:"commandLua"`
-	FilePermissionLua    string `json:"fileLua"`
+type AppLuaConfigStruct struct {
+	LuaFilenames []string `json:"luaFilenames"`
 }
 
 type RedisConfigStruct struct {
@@ -55,15 +54,15 @@ type MqttConfigStruct struct {
 }
 
 type AppConfig struct {
-	AppName                string                       `json:"appName"`
-	Version                string                       `json:"version"`
-	LoggerConfig           LoggerConfigStruct           `json:"loggerConfig"`
-	FsmConfig              FsmConfigStruct              `json:"fsmConfig"`
-	AppCommandConfig       AppCommandConfigStruct       `json:"appCommandConfig"`
-	CustomPermissionConfig CustomPermissionConfigStruct `json:"customPermissionConfig"`
-	RedisConfig            RedisConfigStruct            `json:"redisConfig"`
-	MinioConfig            MinioStruct                  `json:"minioConfig"`
-	MqttConfig             MqttConfigStruct             `json:"mqttConfig"`
+	AppName          string                 `json:"appName"`
+	Version          string                 `json:"version"`
+	LoggerConfig     LoggerConfigStruct     `json:"loggerConfig"`
+	FsmConfig        FsmConfigStruct        `json:"fsmConfig"`
+	AppCommandConfig AppCommandConfigStruct `json:"appCommandConfig"`
+	AppLuaConfig     AppLuaConfigStruct     `json:"appLuaConfig"`
+	RedisConfig      RedisConfigStruct      `json:"redisConfig"`
+	MinioConfig      MinioStruct            `json:"minioConfig"`
+	MqttConfig       MqttConfigStruct       `json:"mqttConfig"`
 }
 
 var configData AppConfig

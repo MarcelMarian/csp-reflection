@@ -11,9 +11,8 @@
     "appCommandConfig": {
         "enable": false
     },
-    "customPermissionConfig": {
-        "commandLua": "",
-        "fileLua": ""
+    "appLuaConfig": {
+        "luaFilenames": ["example.lua"]
     },
     "redisConfig": {
         "redisHost": "sc-redis_redis",
