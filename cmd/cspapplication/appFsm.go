@@ -206,6 +206,9 @@ func initIO(_ context.Context, e *fsm.Event) {
 		}
 	}
 
+	// Initialize application LUA Manager
+	initAppLuaManager()
+
 	// Set to 0 the number of retries to pass the SettingsActivation state
 	settingsActivationRetries = 0
 
@@ -221,6 +224,18 @@ func settingsActivation(_ context.Context, e *fsm.Event) {
 		customLog.PrintLogMsg(LOG.DebugLevel, "Start Application Command routine")
 		go appCommandProcess()
 	}
+
+	/* BEGIN - CODE TO TEST LUA SCRIPTS */
+	if len(configDataPtr.AppLuaConfig.LuaFilenames) != 0 {
+		var LuaFilenames = []string{"file1.lua", "file2.lua", "file3.lua"}
+		ret, err := runAppLuaScript(configDataPtr.AppLuaConfig.LuaFilenames[0], "exampleCheck", LuaFilenames, "test")
+		if err != nil {
+			customLog.PrintLogf(LOG.DebugLevel, "Test lua script result is: %v", err)
+		} else {
+			customLog.PrintLogf(LOG.DebugLevel, "Test lua script result is: %v", ret)
+		}
+	}
+	/* END - CODE TO TEST LUA SCRIPTS */
 
 	eventChange(event_type)
 }
@@ -254,6 +269,9 @@ func settingsChange(_ context.Context, e *fsm.Event) {
 	if configDataPtr.AppCommandConfig.Enable {
 		appCommandMqttBrokerDisconnect()
 	}
+
+	// Close application LUA Manager
+	closeAppLuaManager()
 
 	// Initialize configuration: load configuration files
 	configDataPtr = initConfig(defaultConfigFile)
@@ -397,6 +415,9 @@ func appTermination(_ context.Context, e *fsm.Event) {
 	if configDataPtr.AppCommandConfig.Enable {
 		appCommandMqttBrokerDisconnect()
 	}
+
+	// Close application LUA Manager
+	closeAppLuaManager()
 
 	eventChange("final")
 }
