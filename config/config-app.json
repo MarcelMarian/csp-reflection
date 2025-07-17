@@ -12,7 +12,8 @@
         "enable": false
     },
     "appLuaConfig": {
-        "luaFilenames": ["example.lua"]
+        "luaFilenames": ["example.lua"],
+        "luaMainFuncNames": ["exampleCheck"]
     },
     "redisConfig": {
         "redisHost": "sc-redis_redis",

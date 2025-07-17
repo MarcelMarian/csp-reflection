@@ -227,8 +227,9 @@ func settingsActivation(_ context.Context, e *fsm.Event) {
 
 	/* BEGIN - CODE TO TEST LUA SCRIPTS */
 	if len(configDataPtr.AppLuaConfig.LuaFilenames) != 0 {
-		var LuaFilenames = []string{"file1.lua", "file2.lua", "file3.lua"}
-		ret, err := runAppLuaScript(configDataPtr.AppLuaConfig.LuaFilenames[0], "exampleCheck", LuaFilenames, "test")
+		var exampleArg = []string{"Hello", "world", "!!!"}
+		ret, err := runAppLuaScript(configDataPtr.AppLuaConfig.LuaFilenames[0],
+			configDataPtr.AppLuaConfig.LuaMainFuncNames[0], exampleArg, "test")
 		if err != nil {
 			customLog.PrintLogf(LOG.DebugLevel, "Test lua script result is: %v", err)
 		} else {

@@ -26,7 +26,8 @@ type AppCommandConfigStruct struct {
 }
 
 type AppLuaConfigStruct struct {
-	LuaFilenames []string `json:"luaFilenames"`
+	LuaFilenames     []string `json:"luaFilenames"`
+	LuaMainFuncNames []string `json:"luaMainFuncNames"`
 }
 
 type RedisConfigStruct struct {
