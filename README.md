@@ -2,6 +2,7 @@
 CSP Go Application Template
 
 # Background
+The CSP Golang App Template is a Golang based microservice template which can manage lifecycle by FSM, manage multiple mqtt clients, manage Redis and MinIO clients, manage application commands (update configuration) and manage Lua scripts.
 
 ## Supported Architectures
 The following are supported (the latter two using Go cross compilation):
@@ -154,6 +155,34 @@ The application can subsequently be deleted as follows:
 ```bash
 /opt/edge-agent/app-delete --appInstanceId=${APP_NAME}
 ```
+## LUA Module
+The template includes a example.lua file to be taken as reference. This lua script is run at FSM SettingsActivation state to show how to execute a lua script.
+
+The steps to add a lua script are:
+Step 1 - Create a lua file and save it in the /lua folder.
+Step 2 - Add the new lua script to the "appLuaConfig" parameter of the config-app.json configuration file:
+    - luaFilenames slice contains the list of the lua script file names.
+    - luaMainFuncNames slice contains the name of the entry function of each lua script file.
+Step 3 - Run the lua script using the API of the appLuaManager:
+    func runAppLuaScript(luaFile, luaMainFunc string, args ...any) (bool, error), where:
+    - luaFile - the name of the lua script file.
+    - luaMainFunc - the name of the entry function in the lua script file.
+    - args - the arguments of the entry function of the lua script to run. (
+
+NOTE - Current lua wrapper only supports:
+    - For input arguments: types must be "string" or "[]string").
+    - For return values: first one is boolean and second one error
+
+## IO Modules
+There are several clients that communicate the application for input and output information:
+- MQTT Clients
+- Redis clients
+- MinIO client
+
+## Finite State Machine
+The main process of the template runs as a Finite State Machine (FSM), this will manage the times of the application loading configuration files, managing I/O clients and safely stopping the application when it is required. The diagram of the FSM is the one seen in below figure:
+![image](https://github.apps.gevernova.net/GS-GA-CTT/CSP-App-Template/assets/4318/9c18b4fc-632c-4694-9d12-d524aa411a73)
+
 # Security
 ## Signing Tools
 
