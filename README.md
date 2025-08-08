@@ -167,11 +167,23 @@ Step 3 - Run the lua script using the API of the appLuaManager:
     func runAppLuaScript(luaFile, luaMainFunc string, args ...any) (bool, error), where:
     - luaFile - the name of the lua script file.
     - luaMainFunc - the name of the entry function in the lua script file.
-    - args - the arguments of the entry function of the lua script to run. (
+    - args - the arguments of the entry function of the lua script to run.
 
 NOTE - Current lua wrapper only supports:
-    - For input arguments: types must be "string" or "[]string").
+    - For input arguments: types must be "string" or "[]string".
     - For return values: first one is boolean and second one error
+
+## Callbacks Modules
+The template includes callbacks to allow each application to perform actions on:
+- FSM states: there is one callback for each FSM state
+- Application command
+    - Management of specific application commands
+    - Management of specific application package commands
+    - Non-JSON file validation process for the configuration update command
+
+To use these callbacks, the application specific must:
+- config-app-json - Enable callbacks parameter
+- customCallbacks.go - Complete the implementation of the callbacks
 
 ## IO Modules
 There are several clients that communicate the application for input and output information:
