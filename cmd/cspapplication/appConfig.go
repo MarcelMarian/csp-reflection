@@ -30,6 +30,10 @@ type AppLuaConfigStruct struct {
 	LuaMainFuncNames []string `json:"luaMainFuncNames"`
 }
 
+type CallbacksConfigStruct struct {
+	Enable bool `json:"enable"`
+}
+
 type RedisConfigStruct struct {
 	Address    string `json:"redisHost"`
 	Port       int64  `json:"redisPort"`
@@ -61,6 +65,7 @@ type AppConfig struct {
 	FsmConfig        FsmConfigStruct        `json:"fsmConfig"`
 	AppCommandConfig AppCommandConfigStruct `json:"appCommandConfig"`
 	AppLuaConfig     AppLuaConfigStruct     `json:"appLuaConfig"`
+	CallbacksConfig  CallbacksConfigStruct  `json:"callbacksConfig"`
 	RedisConfig      RedisConfigStruct      `json:"redisConfig"`
 	MinioConfig      MinioStruct            `json:"minioConfig"`
 	MqttConfig       MqttConfigStruct       `json:"mqttConfig"`

@@ -15,6 +15,9 @@
         "luaFilenames": ["example.lua"],
         "luaMainFuncNames": ["exampleCheck"]
     },
+    "callbacksConfig": {
+        "enable": false
+    },
     "redisConfig": {
         "redisHost": "sc-redis_redis",
         "redisPort": 6379,
