@@ -83,7 +83,7 @@ var FailResponse = "{\"status\":\"FAILURE\",\"status_message\":\"%s\",\"status_d
 var NotSupportResponse = "{\"status\":\"NOTSUPPORTED\",\"status_message\":\"%s\",\"status_detailed_message\":\"%s\",\"output\":\"NOTSUPPORTED\"}"
 
 var PackageSuccessResponse = "{\"status\":\"SUCCESS\",\"status_message\":\"SUCCESS\",\"status_detailed_message\":\"Application package command is SUCCESS\"}"
-var PackageFailResponse = "{\"status\":\"FAILURE\",\"status_message\":\"FAILURE\",\"status_detailed_message\":\"Application package command is FAILURE\"}"
+var PackageFailResponse = "{\"status\":\"FAILURE\",\"status_message\":\"FAILURE\",\"status_detailed_message\":\"%s\"}"
 var PackageNotSupportResponse = "{\"status\":\"NOTSUPPORTED\",\"status_message\":\"NOTSUPPORTED\",\"status_detailed_message\":\"Application package command is NOTSUPPORTED\"}"
 
 func mqttCallbackAppCommand(message []byte, topic string) {
@@ -161,7 +161,18 @@ func appCommandProcess() {
 						response = fmt.Sprintf(FailResponse, st_msg+" FAILURE", err.Error())
 					}
 				} else {
-					response = fmt.Sprintf(NotSupportResponse, st_msg+" NOTSUPPORTED", "Application command is not supported")
+					parameters := gRespData.getParamsValueWithLock()
+					status_detailed_msg := ""
+					supported, err := GetCallbacks().OnApplicationCommand(command, handler, &status_detailed_msg, parameters)
+					if supported {
+						if err == nil {
+							response = fmt.Sprintf(SuccessResponse, st_msg+" SUCCESS", status_detailed_msg)
+						} else {
+							response = fmt.Sprintf(FailResponse, st_msg+" FAILURE", err.Error())
+						}
+					} else {
+						response = fmt.Sprintf(NotSupportResponse, st_msg+" NOTSUPPORTED", "Application command is not supported")
+					}
 				}
 				//t1 = time.Now()		// Only for development phase
 				// Publish command response
@@ -182,9 +193,24 @@ func appCommandProcess() {
 			if packagePath != "" {
 				responseTopic := gRespData.getRespTopicValueWithLock()
 
+				response := ""
+				handler := gRespData.getHandlerValueWithLock()
+				parameters := gRespData.getParamsValueWithLock()
+				packageType := gRespData.getPackageTypeValueWithLock()
+				supported, err := GetCallbacks().OnApplicationPackageCommand(packagePath, handler, packageType, parameters)
+				if supported {
+					if err == nil {
+						response = PackageSuccessResponse
+					} else {
+						response = fmt.Sprintf(PackageFailResponse, err.Error())
+					}
+				} else {
+					response = PackageNotSupportResponse
+				}
+
 				// Publish command response
-				customLog.PrintLogf(LOG.DebugLevel, "Application Command responseTopic %s, response: %s", responseTopic, PackageNotSupportResponse)
-				if err := appCommandMqttBroker.Publish(appCommandClientID, responseTopic, PackageNotSupportResponse); err != nil {
+				customLog.PrintLogf(LOG.DebugLevel, "Application Package Command responseTopic %s, response: %s", responseTopic, response)
+				if err := appCommandMqttBroker.Publish(appCommandClientID, responseTopic, response); err != nil {
 				}
 
 				// Delete callback response
@@ -376,11 +402,22 @@ func isFileValidation(cfgZipFileName *zip.ReadCloser, cfgFileName string) bool {
 				return false
 			}
 
-			err = json.Unmarshal(byteValue, &objmap)
-			if err != nil {
-				customLog.PrintLogf(LOG.DebugLevel, "isFileValidation -> Unmarshal error: %v", err)
-				return false
+			// Get the extension of the file
+			extension := filepath.Ext(cfgFileName)
+			if extension == ".json" {
+				err = json.Unmarshal(byteValue, &objmap)
+				if err != nil {
+					customLog.PrintLogf(LOG.DebugLevel, "isFileValidation -> Unmarshal error: %v", err)
+					return false
+				}
+			} else {
+				err = GetCallbacks().OnFileValidation(cfgZipFileName, cfgFileName)
+				if err != nil {
+					customLog.PrintLogf(LOG.DebugLevel, "isFileValidation -> Application specific error: %v", err)
+					return false
+				}
 			}
+
 			return true
 		}
 	}

@@ -32,6 +32,7 @@ type ConnState uint8
 const (
 	CONNSTATE_REDIS ConnState = 1 << iota
 	CONNSTATE_MQTT_APPCOMMAND
+	CONNSTATE_CUSTOM_APP
 	CONNSTATE_NONE ConnState = 0
 )
 
@@ -181,6 +182,14 @@ func initApp(_ context.Context, e *fsm.Event) {
 		initAppCommandConfig(MqttConfigFile)
 	}
 
+	// Update callbacks configuration
+	if configDataPtr.CallbacksConfig.Enable {
+		SetCallbacks(CustomCallbacks{}) // override default
+	}
+
+	// Application specific actions to do in the AppInit state
+	GetCallbacks().OnInitApp(configDataPtr)
+
 	eventChange("initIO")
 }
 
@@ -212,6 +221,11 @@ func initIO(_ context.Context, e *fsm.Event) {
 	// Set to 0 the number of retries to pass the SettingsActivation state
 	settingsActivationRetries = 0
 
+	// Application specific actions to do in the IoInit state
+	if err := GetCallbacks().OnInitIO(); err != nil {
+		setConnState(CONNSTATE_CUSTOM_APP)
+	}
+
 	eventChange("settingsActivation")
 }
 
@@ -224,6 +238,9 @@ func settingsActivation(_ context.Context, e *fsm.Event) {
 		customLog.PrintLogMsg(LOG.DebugLevel, "Start Application Command routine")
 		go appCommandProcess()
 	}
+
+	// Application specific actions to do in the SettingsActivation state
+	GetCallbacks().OnSettingsActivation()
 
 	/* BEGIN - CODE TO TEST LUA SCRIPTS */
 	if len(configDataPtr.AppLuaConfig.LuaFilenames) != 0 {
@@ -244,6 +261,9 @@ func settingsActivation(_ context.Context, e *fsm.Event) {
 func settingsActivationFail(_ context.Context, e *fsm.Event) {
 
 	var event_type string = "settingsActivation"
+
+	// Application specific actions to do in the SettingsActivationRecovery state
+	GetCallbacks().OnSettingsActivationFail()
 
 	// Report error
 	customLog.PrintLogMsg(LOG.ErrLevel, "Settings Activation error")
@@ -280,6 +300,16 @@ func settingsChange(_ context.Context, e *fsm.Event) {
 	// Update logger configuration
 	customLog.ConfigLogger(LOG.LoggerLevel(configDataPtr.LoggerConfig.LogLevel), LOG.OutputFormat(configDataPtr.LoggerConfig.OutputFormat))
 
+	// Update callbacks configuration
+	if configDataPtr.CallbacksConfig.Enable {
+		SetCallbacks(CustomCallbacks{}) // override default
+	} else {
+		SetCallbacks(DefaultCallbacks{})
+	}
+
+	// Application specific actions to do in the SettingsChange state
+	GetCallbacks().OnSettingsChange(configDataPtr)
+
 	eventChange("initIO")
 }
 
@@ -307,6 +337,11 @@ func execCore(_ context.Context, e *fsm.Event) {
 
 		}
 
+		// Application specific actions to do in the CoreExecution state
+		if err := GetCallbacks().OnExecCore(); err != nil {
+			setConnState(CONNSTATE_CUSTOM_APP)
+		}
+
 		// Check settings change message from the routine appCommandProcess()
 		select {
 		case msg := <-msgSettingChange:
@@ -330,7 +365,7 @@ func execCore(_ context.Context, e *fsm.Event) {
 		mutexexitFSM.Unlock()
 
 		// Check connection state
-		if !checkConnState(CONNSTATE_REDIS | CONNSTATE_MQTT_APPCOMMAND) {
+		if !checkConnState(CONNSTATE_REDIS | CONNSTATE_MQTT_APPCOMMAND | CONNSTATE_CUSTOM_APP) {
 			event_type = "coreRecovery"
 			break
 		}
@@ -345,6 +380,9 @@ func coreRecovery(_ context.Context, e *fsm.Event) {
 
 	// Report error
 	customLog.PrintLogMsg(LOG.WarnLevel, "Core execution fails")
+	// Application specific actions to do in the CoreRecovery state
+	GetCallbacks().OnCoreRecovery()
+
 	// Sleep
 	time.Sleep(5 * time.Second)
 
@@ -379,6 +417,11 @@ func waitForCoreRecovery(_ context.Context, e *fsm.Event) {
 			}
 		}
 
+		// Application specific actions to do in the WaitForCoreRecovery state
+		if err := GetCallbacks().OnWaitForCoreRecovery(); err == nil {
+			clearConnState(CONNSTATE_CUSTOM_APP)
+		}
+
 		// Check message from System signal handle
 		mutexexitFSM.Lock()
 		if exitFSM {
@@ -388,7 +431,7 @@ func waitForCoreRecovery(_ context.Context, e *fsm.Event) {
 		mutexexitFSM.Unlock()
 
 		// Check connection state and number of retries
-		if checkConnState(CONNSTATE_REDIS | CONNSTATE_MQTT_APPCOMMAND) {
+		if checkConnState(CONNSTATE_REDIS | CONNSTATE_MQTT_APPCOMMAND | CONNSTATE_CUSTOM_APP) {
 			event_type = "execCore"
 			break
 		} else if configDataPtr.FsmConfig.MaxNumRetries != -1 {
@@ -419,6 +462,9 @@ func appTermination(_ context.Context, e *fsm.Event) {
 
 	// Close application LUA Manager
 	closeAppLuaManager()
+
+	// Application specific actions to do in the AppTermination state
+	GetCallbacks().OnAppTermination()
 
 	eventChange("final")
 }
