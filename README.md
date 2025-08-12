@@ -193,7 +193,7 @@ There are several clients that communicate the application for input and output 
 
 ## Finite State Machine
 The main process of the template runs as a Finite State Machine (FSM), this will manage the times of the application loading configuration files, managing I/O clients and safely stopping the application when it is required. The diagram of the FSM is the one seen in below figure:
-![image](https://github.apps.gevernova.net/GS-GA-CTT/CSP-App-Template/assets/4318/9c18b4fc-632c-4694-9d12-d524aa411a73)
+![CSP-GoAppTemplate-FSM-Diagram_v2](https://github.apps.gevernova.net/GS-GA-CTT/CSP-App-Go-Template/assets/4318/5812f20f-58a5-45e7-bc9e-afd3ef1eb216)
 
 # Security
 ## Signing Tools
