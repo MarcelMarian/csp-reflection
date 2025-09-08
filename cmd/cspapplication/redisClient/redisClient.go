@@ -47,7 +47,7 @@ func RedisPingTest() (string, error) {
 	if redisClient != nil {
 		return redisClient.Ping().Result()
 	} else {
-		return "", fmt.Errorf("No Redis client found")
+		return "", fmt.Errorf("no Redis client found")
 	}
 }
 
@@ -85,9 +85,49 @@ func GetAllKeys() ([]interface{}, error) {
 	return val.([]interface{}), nil
 }
 
-func GetAppValue(field string) (string, error) {
-	val, err := redisClient.HGet(AppListKeyName, field).Result()
+// APIs for application registry
+func IsRunningAppsListExists() bool {
+	var ret bool
 
+	if redisClient == nil {
+		customLog.PrintLogMsg(LOG.ErrLevel, "No Redis client found")
+		return ret
+	}
+
+	val, err := redisClient.HLen(AppListKeyName).Result()
+	if err != nil {
+		customLog.PrintLogf(LOG.ErrLevel, "HLen key %s failed:%v", AppListKeyName, err)
+	} else {
+		if val != 0 {
+			ret = true
+		}
+	}
+	return ret
+}
+
+func IsAppValueExists(field string) bool {
+
+	if redisClient == nil {
+		customLog.PrintLogMsg(LOG.ErrLevel, "No Redis client found")
+		return false
+	}
+
+	ret, err := redisClient.HExists(AppListKeyName, field).Result()
+	if err != nil {
+		customLog.PrintLogf(LOG.ErrLevel, "HExists key %s, field %s, failed:%v", AppListKeyName, field, err)
+	} else {
+		return ret
+	}
+	return ret
+}
+
+func GetAppValue(field string) (string, error) {
+
+	if redisClient == nil {
+		return "", fmt.Errorf("no Redis client found")
+	}
+
+	val, err := redisClient.HGet(AppListKeyName, field).Result()
 	if err != nil {
 		customLog.PrintLogf(LOG.ErrLevel, "HGet key %s field %s failed:%v", AppListKeyName, field, err)
 		return "", err
@@ -95,32 +135,73 @@ func GetAppValue(field string) (string, error) {
 	return val, nil
 }
 
-func GetRunningAppsList() (map[string]string, error) {
+func SetAppValue(field, value string) (bool, error) {
 
-	appList, err := redisClient.HGetAll("RunningApps").Result()
-
-	if err != nil {
-		customLog.PrintLogf(LOG.ErrLevel, "HGetAll key RunningApps failed:%v", err)
-		return nil, err
+	if redisClient == nil {
+		customLog.PrintLogMsg(LOG.ErrLevel, "No Redis client found")
+		return false, nil
 	}
 
+	ret, err := redisClient.HSet(AppListKeyName, field, value).Result()
+	if err != nil {
+		customLog.PrintLogf(LOG.ErrLevel, "HSet key %s field %s value %s failed:%v", AppListKeyName, field, value, err)
+		return false, err
+	} else {
+		return ret, nil
+	}
+}
+
+func GetRunningAppsList() (map[string]string, error) {
+
+	if redisClient == nil {
+		return nil, fmt.Errorf("no Redis client found")
+	}
+
+	appList, err := redisClient.HGetAll(AppListKeyName).Result()
+	if err != nil {
+		customLog.PrintLogf(LOG.ErrLevel, "HGetAll key %s failed:%v", AppListKeyName, err)
+		return nil, err
+	}
 	return appList, nil
+
 }
 
 func GetAppEntry(appName string) (map[string]string, error) {
 
-	appEntry, err := redisClient.HGetAll(appName).Result()
+	if redisClient == nil {
+		return nil, fmt.Errorf("no Redis client found")
+	}
 
+	appEntry, err := redisClient.HGetAll(appName).Result()
 	if err != nil {
-		fmt.Printf("HGetAll key %s failed:%v", appName, err)
 		customLog.PrintLogf(LOG.ErrLevel, "HGetAll key %s failed:%v", appName, err)
 		return nil, err
 	}
-
 	return appEntry, nil
 }
 
+func SetAppEntry(hash string, fields, values []string) (bool, error) {
+
+	if redisClient == nil {
+		customLog.PrintLogMsg(LOG.ErrLevel, "No Redis client found")
+		return false, nil
+	}
+
+	for i := 0; i < len(fields); i++ {
+		_, err := redisClient.HSet(hash, fields[i], values[i]).Result()
+		if err != nil {
+			customLog.PrintLogf(LOG.ErrLevel, "HSet key %s field %s value %s failed:%v", AppListKeyName, fields[i], values[i], err)
+			return false, err
+		}
+	}
+	return true, nil
+}
+
 func DelOneKey(appName string) (err error) {
+	if redisClient != nil {
+		return fmt.Errorf("no Redis client found")
+	}
+
 	err = redisClient.Del(appName).Err()
 	if err != nil {
 		customLog.PrintLogf(LOG.ErrLevel, "Del key %s failed:%v", appName, err)
@@ -130,8 +211,11 @@ func DelOneKey(appName string) (err error) {
 }
 
 func HdelKeyField(key string, field string) (err error) {
-	err = redisClient.HDel(key, field).Err()
+	if redisClient != nil {
+		return fmt.Errorf("no Redis client found")
+	}
 
+	err = redisClient.HDel(key, field).Err()
 	if err != nil {
 		customLog.PrintLogf(LOG.ErrLevel, "HDel key %s field %s failed:%v", key, field, err)
 		return err
@@ -339,6 +423,11 @@ func AddHashKeyToRedis(key, field, val string) error {
 
 // Load hash key field from Redis
 func LoadHashFieldFromRedis(key, field string) (val string, err error) {
+
+	if redisClient != nil {
+		return "", fmt.Errorf("no Redis client found")
+	}
+
 	val, err = redisClient.HGet(key, field).Result()
 	if err != nil {
 		return "", err
@@ -349,13 +438,14 @@ func LoadHashFieldFromRedis(key, field string) (val string, err error) {
 // Load hash key from Redis
 func LoadHashKeyFromRedis(key string) (map[string]string, error) {
 
-	values, err := redisClient.HGetAll(key).Result()
-
-	if err != nil {
-		fmt.Printf("HGetAll key failed:%v", err)
-		customLog.PrintLogf(LOG.ErrLevel, "LoadHashKeyFromRedis key %s failed:%v", key, err)
-		return map[string]string{}, err // Return empty map
+	if redisClient == nil {
+		return nil, fmt.Errorf("no Redis client found")
 	}
 
+	values, err := redisClient.HGetAll(key).Result()
+	if err != nil {
+		customLog.PrintLogf(LOG.ErrLevel, "LoadHashKeyFromRedis key %s failed:%v", key, err)
+		return nil, err // Return empty map
+	}
 	return values, nil
 }
