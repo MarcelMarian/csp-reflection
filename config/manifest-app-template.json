@@ -1,7 +1,7 @@
 {
   "sw_id": "{ARG_NAME}",
   "zip_file_name": "config-app.zip",
-  "version": "1.0",
+  "version": "{ARG_VERSION}",
   "files": [
     {
       "file_name": "config-app.json",
