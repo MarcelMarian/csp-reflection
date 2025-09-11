@@ -138,16 +138,15 @@ func GetAppValue(field string) (string, error) {
 func SetAppValue(field, value string) (bool, error) {
 
 	if redisClient == nil {
-		customLog.PrintLogMsg(LOG.ErrLevel, "No Redis client found")
-		return false, nil
+		return false, fmt.Errorf("no Redis client found")
 	}
 
-	ret, err := redisClient.HSet(AppListKeyName, field, value).Result()
+	_, err := redisClient.HSet(AppListKeyName, field, value).Result()
 	if err != nil {
 		customLog.PrintLogf(LOG.ErrLevel, "HSet key %s field %s value %s failed:%v", AppListKeyName, field, value, err)
 		return false, err
 	} else {
-		return ret, nil
+		return true, nil
 	}
 }
 
@@ -164,6 +163,22 @@ func GetRunningAppsList() (map[string]string, error) {
 	}
 	return appList, nil
 
+}
+
+func IsAppEntryExists(hash, field string) bool {
+
+	if redisClient == nil {
+		customLog.PrintLogMsg(LOG.ErrLevel, "No Redis client found")
+		return false
+	}
+
+	ret, err := redisClient.HExists(hash, field).Result()
+	if err != nil {
+		customLog.PrintLogf(LOG.ErrLevel, "HExists key %s, field %s, failed:%v", hash, field, err)
+	} else {
+		return ret
+	}
+	return ret
 }
 
 func GetAppEntry(appName string) (map[string]string, error) {
@@ -183,8 +198,7 @@ func GetAppEntry(appName string) (map[string]string, error) {
 func SetAppEntry(hash string, fields, values []string) (bool, error) {
 
 	if redisClient == nil {
-		customLog.PrintLogMsg(LOG.ErrLevel, "No Redis client found")
-		return false, nil
+		return false, fmt.Errorf("no Redis client found")
 	}
 
 	for i := 0; i < len(fields); i++ {

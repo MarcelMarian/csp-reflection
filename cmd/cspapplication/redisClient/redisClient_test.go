@@ -232,6 +232,20 @@ func TestGetRunningAppsList(t *testing.T) {
 	mockClient.AssertExpectations(t)
 }
 
+func TestIsAppEntryExists(t *testing.T) {
+	mockClient := new(MockRedisClient)
+
+	mockClient.On("HExists", "app1", "field1").Return(redis.NewBoolResult(true, nil))
+
+	respCmd := mockClient.HExists("app1", "field1")
+	val, err := respCmd.Result()
+
+	assert.NoError(t, err)
+	assert.Equal(t, true, val)
+
+	mockClient.AssertExpectations(t)
+}
+
 func TestGetAppEntry(t *testing.T) {
 	mockClient := new(MockRedisClient)
 
