@@ -53,4 +53,5 @@ rm -f manifest-version.json
 # Generate manifest-app.json
 CONFIG_MANIFEST_TEMPLATE=config/manifest-app-template.json
 sed -e "s|{ARG_NAME}|${APPNAME}|g" \
+    -e "s|{ARG_VERSION}|${VERSION}|g" \
     ${CONFIG_MANIFEST_TEMPLATE} > config/manifest-app.json

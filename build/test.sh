@@ -25,7 +25,7 @@ export GOFLAGS="-mod=mod"
 TARGETS=$(for d in "$@"; do echo ./$d/...; done)
 
 go install github.com/jstemmer/go-junit-report/v2@latest
-go install github.com/boumenot/gocover-cobertura@latest
+go install github.com/boumenot/gocover-cobertura@v1.3.0
 export GOPATH="$HOME/go"
 export PATH="$PATH:$GOPATH/bin"
 mkdir -p ./tests/functional_tests/reports

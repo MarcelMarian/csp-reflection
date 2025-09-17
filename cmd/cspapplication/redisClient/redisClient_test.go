@@ -29,6 +29,16 @@ func (m *MockRedisClient) Set(key string, value interface{}) *redis.BoolCmd {
 	return args.Get(0).(*redis.BoolCmd)
 }
 
+func (m *MockRedisClient) HLen(key string) *redis.IntCmd {
+	args := m.Called(key)
+	return args.Get(0).(*redis.IntCmd)
+}
+
+func (m *MockRedisClient) HExists(key, field string) *redis.BoolCmd {
+	args := m.Called(key, field)
+	return args.Get(0).(*redis.BoolCmd)
+}
+
 func (m *MockRedisClient) HGet(key, field string) *redis.StringCmd {
 	args := m.Called(key, field)
 	return args.Get(0).(*redis.StringCmd)
@@ -152,6 +162,35 @@ func TestGetAllKeys(t *testing.T) {
 	mockClient.AssertExpectations(t)
 }
 
+func TestIsRunningAppsListExists(t *testing.T) {
+	mockClient := new(MockRedisClient)
+
+	mockClient.On("HLen", AppListKeyName).Return(redis.NewIntResult(1, nil))
+
+	respCmd := mockClient.HLen(AppListKeyName)
+	val, err := respCmd.Result()
+	var expected int64 = 1
+
+	assert.NoError(t, err)
+	assert.Equal(t, expected, val)
+
+	mockClient.AssertExpectations(t)
+}
+
+func TestIsAppValueExists(t *testing.T) {
+	mockClient := new(MockRedisClient)
+
+	mockClient.On("HExists", AppListKeyName, "field1").Return(redis.NewBoolResult(true, nil))
+
+	respCmd := mockClient.HExists(AppListKeyName, "field1")
+	val, err := respCmd.Result()
+
+	assert.NoError(t, err)
+	assert.Equal(t, true, val)
+
+	mockClient.AssertExpectations(t)
+}
+
 func TestGetAppValue(t *testing.T) {
 	mockClient := new(MockRedisClient)
 
@@ -162,6 +201,20 @@ func TestGetAppValue(t *testing.T) {
 
 	assert.NoError(t, err)
 	assert.Equal(t, "value1", val)
+
+	mockClient.AssertExpectations(t)
+}
+
+func TestSetAppValue(t *testing.T) {
+	mockClient := new(MockRedisClient)
+
+	mockClient.On("HSet", AppListKeyName, "field1", "value1").Return(redis.NewBoolResult(true, nil))
+
+	respCmd := mockClient.HSet(AppListKeyName, "field1", "value1")
+	val, err := respCmd.Result()
+
+	assert.NoError(t, err)
+	assert.Equal(t, true, val)
 
 	mockClient.AssertExpectations(t)
 }
@@ -179,6 +232,20 @@ func TestGetRunningAppsList(t *testing.T) {
 	mockClient.AssertExpectations(t)
 }
 
+func TestIsAppEntryExists(t *testing.T) {
+	mockClient := new(MockRedisClient)
+
+	mockClient.On("HExists", "app1", "field1").Return(redis.NewBoolResult(true, nil))
+
+	respCmd := mockClient.HExists("app1", "field1")
+	val, err := respCmd.Result()
+
+	assert.NoError(t, err)
+	assert.Equal(t, true, val)
+
+	mockClient.AssertExpectations(t)
+}
+
 func TestGetAppEntry(t *testing.T) {
 	mockClient := new(MockRedisClient)
 
@@ -189,6 +256,20 @@ func TestGetAppEntry(t *testing.T) {
 
 	assert.NoError(t, err)
 	assert.Equal(t, map[string]string{"field1": "value1", "field2": "value2"}, entry)
+
+	mockClient.AssertExpectations(t)
+}
+
+func TestSetAppEntry(t *testing.T) {
+	mockClient := new(MockRedisClient)
+
+	mockClient.On("HSet", "hash1", "field1", "value1").Return(redis.NewBoolResult(true, nil))
+
+	respCmd := mockClient.HSet("hash1", "field1", "value1")
+	val, err := respCmd.Result()
+
+	assert.NoError(t, err)
+	assert.Equal(t, true, val)
 
 	mockClient.AssertExpectations(t)
 }

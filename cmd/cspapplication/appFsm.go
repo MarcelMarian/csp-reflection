@@ -3,8 +3,10 @@ package main
 import (
 	"context"
 	"fmt"
+	"math/rand"
 	"os"
 	"os/signal"
+	"strconv"
 	"sync"
 	"syscall"
 	"time"
@@ -26,6 +28,11 @@ var newEvent string = ""
 var msgSettingChange = make(chan string)
 var exitFSM bool = false
 var mutexexitFSM sync.Mutex
+
+var configManifestDataPtr *Manifest
+var defaultManifestConfigFile = "/data/config/" + manifestConfigFile
+var swEntryHashSuffix string
+var iterationNum = 10000
 
 type ConnState uint8
 
@@ -134,6 +141,92 @@ func checkRedisConnection() {
 	}
 }
 
+func getRandomNumber() string {
+	// Create a new random source and generator
+	r := rand.New(rand.NewSource(time.Now().UnixNano()))
+
+	// Generate a random number between 0 and 9999
+	randomNumber := r.Intn(iterationNum)
+
+	// Format the number as a 4-digit string with leading zeros
+	formatted := fmt.Sprintf("%04d", randomNumber)
+	customLog.PrintLogf(LOG.DebugLevel, "getRandomNumber: %s", formatted)
+	return formatted
+}
+
+func initAppSwRegistryEntry() {
+
+	var appEntryFlag bool
+	var num string = "1"
+
+	if swEntryHashSuffix == "" {
+		swEntryHashSuffix = getRandomNumber()
+		appField := configManifestDataPtr.Sw_Id + "_" + configManifestDataPtr.Version
+
+		// Check application List key name exists
+		if REDIS.IsRunningAppsListExists() {
+			customLog.PrintLogf(LOG.DebugLevel, "Application List hash %s exists", REDIS.AppListKeyName)
+
+			// Check application field exists
+			if REDIS.IsAppValueExists(appField) {
+				// Update value of application field
+				val, err := REDIS.GetAppValue(appField)
+				if err == nil && val != "" {
+					customLog.PrintLogf(LOG.DebugLevel, "Getting value %s of field %s under hash %s", val, appField, REDIS.AppListKeyName)
+					value, errconv := strconv.Atoi(val)
+					if errconv == nil {
+						value = value + 1
+						num = strconv.Itoa(value)
+					}
+				}
+			} else {
+				customLog.PrintLogf(LOG.DebugLevel, "App field %s in Hash %s does not exist. Creating...", appField, REDIS.AppListKeyName)
+			}
+		} else {
+			customLog.PrintLogf(LOG.DebugLevel, "Application List hash %s does not exist. Creating...", REDIS.AppListKeyName)
+		}
+
+		// Create/Update application field-value under application list key
+		_, err := REDIS.SetAppValue(appField, num)
+		if err == nil {
+			appEntryFlag = true
+		} else {
+			customLog.PrintLogf(LOG.DebugLevel, "Error %v setting field %s value %s under hash %s", err, appField, num, REDIS.AppListKeyName)
+		}
+
+		// Check if a new application entry must be recorded
+		if appEntryFlag {
+			for count := 0; count < iterationNum; count++ {
+				appHash := appField + "_" + swEntryHashSuffix
+				if REDIS.IsAppEntryExists(appHash, configManifestDataPtr.Sw_Id) {
+					swEntryHashSuffix = getRandomNumber()
+				} else {
+					createAppSwRegistryEntry(appHash)
+					break
+				}
+			}
+		}
+	}
+}
+
+func createAppSwRegistryEntry(appHash string) {
+
+	var fields, values []string
+
+	fields = append(fields, "AppName", "Version")
+	values = append(values, configManifestDataPtr.Sw_Id, configManifestDataPtr.Version)
+
+	for count := 0; count < len(configManifestDataPtr.Files); count++ {
+		fields = append(fields, configManifestDataPtr.Files[count].File_name)
+		values = append(values, configManifestDataPtr.Files[count].File_version)
+	}
+
+	ret, err := REDIS.SetAppEntry(appHash, fields, values)
+	if err != nil || !ret {
+		customLog.PrintLogf(LOG.DebugLevel, "Error setting field %v value %v under hash %s", fields, values, appHash)
+	}
+}
+
 func initMinIOConnection() {
 
 	var minioConfig MINIO.MinioConfig
@@ -177,7 +270,13 @@ func initApp(_ context.Context, e *fsm.Event) {
 	// Update logger configuration
 	customLog.ConfigLogger(LOG.LoggerLevel(configDataPtr.LoggerConfig.LogLevel), LOG.OutputFormat(configDataPtr.LoggerConfig.OutputFormat))
 
-	// Initialize configuration: load Application Command configuration fike
+	// Initialize configuration: load manifest file
+	if configDataPtr.AppCommandConfig.Enable {
+		configManifestDataPtr = initManifestConfig(defaultManifestConfigFile)
+		swEntryHashSuffix = ""
+	}
+
+	// Initialize configuration: load Application Command configuration file
 	if configDataPtr.AppCommandConfig.Enable {
 		initAppCommandConfig(MqttConfigFile)
 	}
@@ -207,6 +306,10 @@ func initIO(_ context.Context, e *fsm.Event) {
 	REDIS.InitRedisClient(uri)
 	// Check Redis connection
 	checkRedisConnection()
+	// Initialize application sw registry
+	if configDataPtr.AppCommandConfig.Enable && checkConnState(CONNSTATE_REDIS) {
+		initAppSwRegistryEntry()
+	}
 
 	// Initialize mqtt client used for Application Command
 	if configDataPtr.AppCommandConfig.Enable {
@@ -282,6 +385,14 @@ func settingsActivationFail(_ context.Context, e *fsm.Event) {
 }
 
 func settingsChange(_ context.Context, e *fsm.Event) {
+
+	if configDataPtr.AppCommandConfig.Enable {
+		// Initialize configuration: load manifest file
+		configManifestDataPtr = initManifestConfig(defaultManifestConfigFile)
+		// Create application sw registry before closing REDIS connection
+		appHash := configManifestDataPtr.Sw_Id + "_" + configManifestDataPtr.Version + "_" + swEntryHashSuffix
+		createAppSwRegistryEntry(appHash)
+	}
 
 	// Close REDIS connection
 	REDIS.CloseRedisClient()
@@ -403,7 +514,10 @@ func waitForCoreRecovery(_ context.Context, e *fsm.Event) {
 			// Check REDIS connection
 			if !checkConnState(CONNSTATE_REDIS) {
 				checkRedisConnection()
-
+				// Initialize application sw registry if it failed at IoInit state
+				if configDataPtr.AppCommandConfig.Enable && checkConnState(CONNSTATE_REDIS) {
+					initAppSwRegistryEntry()
+				}
 			}
 
 			// Reconnect mqtt client used for Application Command

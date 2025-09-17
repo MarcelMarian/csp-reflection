@@ -72,6 +72,7 @@ type AppConfig struct {
 }
 
 var configData AppConfig
+var manifestData Manifest
 var defaultConfigPath = "/data/config"
 var defaultSrcConfigPath = "/config"
 
@@ -114,6 +115,47 @@ func initConfig(configPath string) *AppConfig {
 	}
 
 	return &configData
+}
+
+func initManifestConfig(configPath string) *Manifest {
+
+	configFile, err := os.Open(configPath)
+
+	if err != nil {
+		customLog.PrintLogf(LOG.WarnLevel, "Open manifest config file error: %v", err)
+
+		configFile, err = os.Open("./manifest-app.json")
+
+		if err != nil {
+			customLog.PrintLogf(LOG.ErrLevel, "Open manifest config file error: %v", err)
+			return &manifestData
+		}
+	}
+	customLog.PrintLogf(LOG.InfoLevel, "Open manifest config file %s", configPath)
+
+	defer configFile.Close()
+
+	byteValue, err := io.ReadAll(configFile)
+	if err != nil {
+		customLog.PrintLogf(LOG.ErrLevel, "Read manifest config file error: %v", err)
+		return &manifestData
+	}
+
+	err = json.Unmarshal([]byte(byteValue), &manifestData)
+
+	if err != nil {
+		customLog.PrintLogf(LOG.ErrLevel, "Read config file error: %v", err)
+		return &manifestData
+	}
+
+	structValue := reflect.ValueOf(manifestData)
+	for i := 0; i < structValue.NumField(); i++ {
+		field := structValue.Field(i)
+		tagValue := structValue.Type().Field(i).Tag.Get("json")
+		customLog.PrintLogAttrs(LOG.DebugLevel, tagValue, field.Interface())
+	}
+
+	return &manifestData
 }
 
 func copyConfigFilesToDefaultLocation() error {

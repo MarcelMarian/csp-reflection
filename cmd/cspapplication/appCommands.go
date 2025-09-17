@@ -427,23 +427,21 @@ func isFileValidation(cfgZipFileName *zip.ReadCloser, cfgFileName string) bool {
 // Replaces the config files to /data/config folder
 func replaceConfigFilesAtDefaultLocation(cfgZipFileName *zip.ReadCloser) error {
 	for _, f := range cfgZipFileName.File {
-		if f.Name != manifestConfigFile { // checking not to copy manifestConfigFile
-			fileIncfgZip, err := f.Open()
-			if err != nil {
-				return err
-			}
-			defer fileIncfgZip.Close()
+		fileIncfgZip, err := f.Open()
+		if err != nil {
+			return err
+		}
+		defer fileIncfgZip.Close()
 
-			destPath := filepath.Join(defaultConfigPath, f.Name)
-			destination, err := os.Create(destPath)
-			if err != nil {
-				return err
-			}
-			defer destination.Close()
+		destPath := filepath.Join(defaultConfigPath, f.Name)
+		destination, err := os.Create(destPath)
+		if err != nil {
+			return err
+		}
+		defer destination.Close()
 
-			if _, err := io.Copy(destination, fileIncfgZip); err != nil {
-				return err
-			}
+		if _, err := io.Copy(destination, fileIncfgZip); err != nil {
+			return err
 		}
 	}
 	return nil
