@@ -18,6 +18,6 @@ COPY {ARG_SRC}/{ARG_BIN} /{ARG_BIN}
 
 COPY /lua /usr/sbin/lua
 
-ENV HOME /
+ENV HOME=/
 
 ENTRYPOINT ["/{ARG_BIN}"]

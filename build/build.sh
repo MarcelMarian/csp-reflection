@@ -21,7 +21,7 @@ git config --global --add safe.directory /src
 DEFAULT_VERSION=$(git describe --match 'v[0-9]*' --dirty='.m' --always)
 DEFAULT_REVISION=$(git rev-parse HEAD)$(if ! git diff --no-ext-diff --quiet --exit-code; then echo .m; fi)
 DEFAULT_ARCH=amd64
-DEFAULT_CSPGOAPP_PROTO=cspgoapplication
+DEFAULT_CSPGOAPP_PROTO=csp-reflection
 
 : "${OS:=linux}"
 : "${ARCH:=${DEFAULT_ARCH}}"
@@ -44,7 +44,8 @@ if [[ $(grep -L "$*go_package*" ${PROTODIR}/${CSPGOAPP_PROTO}.proto) ]]; then
 fi
 
 # Generate the Go code from protocol buffer definitions
-protoc --go_out=. ${PROTODIR}/${CSPGOAPP_PROTO}.proto
+protoc --go_out=. ${PROTODIR}/${APPNAME}.proto
+protoc --go-grpc_out=. ${PROTODIR}/${APPNAME}.proto
 
 # Install the application
 go install \

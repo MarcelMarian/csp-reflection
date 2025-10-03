@@ -1,0 +1,48 @@
+syntax = "proto3";
+option go_package = "cmd/csp-reflection;main";
+
+package reflection;
+
+// your messages and services here
+
+service IEDService {
+    rpc GetStatus(StatusRequest) returns (StatusResponse);
+    rpc SetVoltage(VoltageRequest) returns (VoltageResponse);
+    rpc SetCurrent(CurrentRequest) returns (CurrentResponse);
+    rpc SetPower(CurrentRequest) returns (CurrentResponse);
+    rpc GetVoltage(Empty) returns (VoltageRequest);
+    rpc GetCurrent(Empty) returns (CurrentRequest);
+    rpc GetPower(Empty) returns (CurrentRequest);
+}
+
+// Define an empty message
+message Empty {}
+
+message StatusRequest {
+    string device_id = 1;
+}
+
+message StatusResponse {
+    string state = 1;
+    double temperature = 2;
+    double voltage = 3;
+    double current = 4;
+}
+
+message VoltageRequest {
+    double voltage = 1;
+}
+
+message VoltageResponse {
+    bool success = 1;
+    string message = 2;
+}
+
+message CurrentRequest {
+    double current = 1;
+}
+
+message CurrentResponse {
+    bool success = 1;
+    string message = 2;
+}
