@@ -35,7 +35,7 @@ if [ -f ${APPSOURCE}/${APPNAME} ]; then
       -e "s|{ARG_BIN}|${APPNAME}|g" \
       -e "s|{ARG_FROM}|${BASEIMAGE}|g" \
     Dockerfile.in > dockerfile-${APPNAME}-${OS}_${ARCH}
-  docker build -t ${REGISTRY}/${APPNAME}:${TAG} -f dockerfile-${APPNAME}-${OS}_${ARCH} .
+  docker build -t ${APPNAME}:${TAG} -f dockerfile-${APPNAME}-${OS}_${ARCH} .
   rm -f dockerfile-${APPNAME}-${OS}_${ARCH}
 else
   echo "Could not find ${APPSOURCE}/${APPNAME}"

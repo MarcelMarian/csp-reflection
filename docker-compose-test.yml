@@ -2,14 +2,14 @@ version: '3'
 
 services:
   reflection-client:
-    image: "artifactory.apps.gevernova.net/ysfpw-docker/csp-reflection:1.0.0__linux_amd64"
+    image: "csp-reflection:1.0.0__linux_amd64"
     command: ["./csp-reflection", "cli"]
   reflection-server1:
-    image: "artifactory.apps.gevernova.net/ysfpw-docker/csp-reflection:1.0.0__linux_amd64"
+    image: "csp-reflection:1.0.0__linux_amd64"
     command: ["./csp-reflection", "srv", "50051"]
   reflection-server2:
-    image: "artifactory.apps.gevernova.net/ysfpw-docker/csp-reflection:1.0.0__linux_amd64"
+    image: "csp-reflection:1.0.0__linux_amd64"
     command: ["./csp-reflection", "srv", "50052"]
   reflection-server3:
-    image: "artifactory.apps.gevernova.net/ysfpw-docker/csp-reflection:1.0.0__linux_amd64"
+    image: "csp-reflection:1.0.0__linux_amd64"
     command: ["./csp-reflection", "srv", "50053"]

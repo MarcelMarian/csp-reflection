@@ -35,12 +35,12 @@ sed -e "s|{ARG_FROM}|$DEFAULT_BASE_BUILD_IMAGE|g" Dockerfile.build > .dockerfile
 
 # Build the container image and tidy up
 BUILD_IMAGE=${BASE_BUILD_IMAGE}
-docker build -t ${REGISTRY}/${BUILD_IMAGE} --build-arg no_proxy=$no_proxy --build-arg http_proxy=$http_proxy --build-arg https_proxy=$https_proxy -f .dockerfile.build .
+docker build -t ${BUILD_IMAGE} -f .dockerfile.build .
 rm -f .dockerfile.build
 
 # Push to registry if required
 if [ ${PUSH} = true ]; then
-  docker push ${REGISTRY}/${BUILD_IMAGE}
+  docker push ${BUILD_IMAGE}
 fi
 
 exit 0

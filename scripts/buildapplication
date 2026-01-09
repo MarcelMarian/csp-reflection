@@ -50,7 +50,7 @@ docker run --rm \
   -e APPNAME=${APPNAME} \
   -e VERSION=${VERSION} \
   -e PROTODIR=${PROTODIR} \
-  ${REGISTRY}/${BUILD_IMAGE} \
+  ${BUILD_IMAGE} \
   build/build.sh
 
 exit 0
